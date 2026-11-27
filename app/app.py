@@ -50,13 +50,13 @@ st.line_chart(stock)
 # --- Section 2: first evidence — does momentum predict next month? --------
 st.header("Does momentum predict next month's relative return?")
 st.write(
-    "Each month, stocks are sorted into ten groups by 12-month momentum. "
+    "Each month, stocks are sorted into ten groups by 6-month momentum. "
     "The chart shows each group's average next-month return relative to "
     "the average stock. A rising pattern means momentum carries a signal."
 )
 
 data = features.dropna(subset=["target"]).copy()
-data["decile"] = data.groupby("month")["mom_12_1"].transform(
+data["decile"] = data.groupby("month")["mom_6m"].transform(
     lambda x: pd.qcut(x, 10, labels=False, duplicates="drop") + 1
 )
 by_decile = data.groupby("decile")["target"].mean() * 100  # in percent
@@ -70,8 +70,8 @@ months = sorted(features["month"].unique(), reverse=True)
 month = st.selectbox("Select a month", months,
                      format_func=lambda m: pd.Timestamp(m).strftime("%Y-%m"))
 ranking = (features[features["month"] == month]
-           .sort_values("mom_12_1", ascending=False)
-           [["ticker", "mom_12_1", "rev_1m"]])
+           .sort_values("mom_6m", ascending=False)
+           [["ticker", "mom_6m", "vol_1m", "volume_1m"]])
 left, right = st.columns(2)
 left.subheader("Top 10")
 left.dataframe(ranking.head(10), hide_index=True)

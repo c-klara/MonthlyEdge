@@ -5,17 +5,18 @@ Every feature for month t uses ONLY information available at the end of
 month t. The target is the return in month t+1. Mixing these up
 (look-ahead bias) would make any backtest worthless.
 
-Week-1 features
-- mom_12_1 : return from month t-12 to t-1 (skips the latest month)
-- rev_1m   : return in month t (short-term reversal)
+Features
+- mom_6m    : return from month t-6 to t-1 (skips the latest month)
+- vol_1m    : standard deviation of the daily returns in month t
+- volume_1m : average dollars traded per day in month t
 
 Target
 - target   : return in month t+1 minus the average return of all stocks that
              month, so the model learns which stocks beat the others,
              not whether the market as a whole rises
 
-Output table: features (ticker, month, mom_12_1, rev_1m, mom_12_1_rank,
-              rev_1m_rank, target)
+Output table: features (ticker, month, mom_6m, vol_1m, volume_1m,
+              mom_6m_rank, vol_1m_rank, volume_1m_rank, target)
 
 Run from the project root:  python -m src.features
 """
@@ -24,7 +25,10 @@ import pandas as pd
 
 from src.database import read_table, write_table
 
-FEATURES = ["mom_12_1", "rev_1m"]
+FEATURES = ["mom_6m", "vol_1m", "volume_1m"]
+
+# A stock needs at least this many trading days in a month for vol_1m and volume_1m
+MIN_DAYS = 15
 
 
 def monthly_prices(prices: pd.DataFrame) -> pd.DataFrame:
@@ -45,16 +49,40 @@ def rank_normalize(df: pd.DataFrame) -> pd.DataFrame:
     return 2 * (ranks - 1).div(n - 1, axis=0) - 1
 
 
+def monthly_volatility_and_volume(prices: pd.DataFrame):
+    """
+    Compute two values for every stock and month t, using only the days of month t:
+    - vol_1m    : standard deviation of the daily returns in month t
+    - volume_1m : average daily dollar volume (closing price x shares traded) in month t
+    Months with fewer than MIN_DAYS trading days stay empty.
+    """
+    close = prices.pivot(index="date", columns="ticker", values="close")
+    volume = prices.pivot(index="date", columns="ticker", values="volume")
+    daily_return = close.pct_change(fill_method=None)
+    dollar_volume = close * volume
+
+    return_days = daily_return.resample("ME").count()
+    vol_1m = daily_return.resample("ME").std().where(return_days >= MIN_DAYS)
+
+    volume_days = dollar_volume.resample("ME").count()
+    volume_1m = dollar_volume.resample("ME").mean().where(volume_days >= MIN_DAYS)
+    return vol_1m, volume_1m
+
+
 def build_features(prices: pd.DataFrame) -> pd.DataFrame:
     """Compute features and target for every stock and month."""
     mp = monthly_prices(prices)
     returns = mp.pct_change(fill_method=None)
 
+    vol_1m, volume_1m = monthly_volatility_and_volume(prices)    
+    
     raw = {
-        # Price one month ago divided by price twelve months ago
-        "mom_12_1": mp.shift(1) / mp.shift(12) - 1,
-        # Return over the most recent month
-        "rev_1m": returns,
+        # Price one month ago divided by price seven months ago
+        "mom_6m": mp.shift(1) / mp.shift(7) - 1,
+        # Standard deviation of the daily returns in month t
+        "vol_1m": vol_1m,
+        # Average dollars traded per day in month t
+        "volume_1m": volume_1m,
     }
 
     # Next month's return, minus the cross-sectional average that month
@@ -68,7 +96,7 @@ def build_features(prices: pd.DataFrame) -> pd.DataFrame:
     table = pd.DataFrame(columns).reset_index()
     table = table.rename(columns={"date": "month"})
 
-    # Drop rows without a complete feature set (e.g. the first 12 months)
+    # Drop rows without a complete feature set (e.g. the first 7 months)
     return table.dropna(subset=FEATURES)
 
 
