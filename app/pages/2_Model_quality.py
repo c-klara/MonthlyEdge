@@ -48,7 +48,7 @@ def table_exists(name: str) -> bool:
 
 def make_demo_predictions() -> pd.DataFrame:
     """
-    Build fake forecasts for 2020-2025 from the real targets.
+    Build fake forecasts for 2019-2025 from the real targets.
 
     Each demo model predicts a small share of the true return plus noise,
     which mimics the weak signal real models usually find. Only for
@@ -107,7 +107,7 @@ def scorecard(pred: pd.Series, actual: pd.Series) -> dict:
 st.set_page_config(page_title="Model quality", layout="wide")
 st.title("Model quality")
 st.write(
-    "How reliable are the forecasts? Every model was tested on 2020–2025, "
+    "How reliable are the forecasts? Every model was tested on 2019–2025, "
     "a period it never saw during training."
 )
 
