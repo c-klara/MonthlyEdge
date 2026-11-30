@@ -13,7 +13,6 @@ Run from the project root:  streamlit run app/app.py
 import sys
 from pathlib import Path
 
-import pandas as pd
 import streamlit as st
 
 # Make the src package importable when Streamlit runs this file directly
@@ -26,14 +25,6 @@ from src.database import read_table  # noqa: E402
 APP_NAME = "Stock Forecast"
 
 st.set_page_config(page_title=APP_NAME, layout="wide")
-st.title("ML Stock Ranking")
-st.caption("Week-1 skeleton: data pipeline and first feature")
-
-# Stop with a helpful message if the data scripts have not been run yet
-if not DB_PATH.exists():
-    st.error("No database found. Run `python -m src.fetch_data` "
-             "and `python -m src.features` first.")
-    st.stop()
 
 
 @st.cache_data
@@ -59,13 +50,6 @@ def database_summary() -> dict | None:
 st.title(APP_NAME)
 st.subheader("Will this stock beat the market next month?")
 
-# --- Section 2: first evidence — does momentum predict next month? --------
-st.header("Does momentum predict next month's relative return?")
-st.write(
-    "Each month, stocks are sorted into ten groups by 6-month momentum. "
-    "The chart shows each group's average next-month return relative to "
-    "the average stock. A rising pattern means momentum carries a signal."
-)
 # --- Problem and use case (Requirement 1) ----------------------------------
 st.markdown(
     """
@@ -81,14 +65,6 @@ st.markdown(
     """
 )
 
-data = FEATURES.dropna(subset=["target"]).copy()
-data["decile"] = data.groupby("month")["mom_6m"].transform(
-    lambda x: pd.qcut(x, 10, labels=False, duplicates="drop") + 1
-)
-by_decile = data.groupby("decile")["target"].mean() * 100  # in percent
-by_decile.index = by_decile.index.astype(int).astype(str)
-st.bar_chart(by_decile, x_label="Momentum decile (1 = lowest)",
-             y_label="Avg. next-month excess return (%)")
 # --- Key facts about the data, read live from the database -----------------
 summary = database_summary()
 if summary:
@@ -112,19 +88,6 @@ st.markdown(
     """
 )
 
-# --- Section 3: monthly ranking ------------------------------------------
-st.header("Momentum ranking by month")
-months = sorted(features["month"].unique(), reverse=True)
-month = st.selectbox("Select a month", months,
-                     format_func=lambda m: pd.Timestamp(m).strftime("%Y-%m"))
-ranking = (features[features["month"] == month]
-           .sort_values("mom_6m", ascending=False)
-           [["ticker", "mom_6m", "vol_1m", "volume_1m"]])
-left, right = st.columns(2)
-left.subheader("Top 10")
-left.dataframe(ranking.head(10), hide_index=True)
-right.subheader("Bottom 10")
-right.dataframe(ranking.tail(10), hide_index=True)
 # --- What the forecast means ---------------------------------------------
 st.header("What the forecast means")
 st.markdown(
