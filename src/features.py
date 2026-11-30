@@ -11,9 +11,8 @@ Features
 - volume_1m : average dollars traded per day in month t
 
 Target
-- target   : return in month t+1 minus the average return of all stocks that
-             month, so the model learns which stocks beat the others,
-             not whether the market as a whole rises
+- target   : excess return in month t+1: the stock's return in month t+1
+             minus the risk-free rate of month t+1
 
 Output table: features (ticker, month, mom_6m, vol_1m, volume_1m,
               mom_6m_rank, vol_1m_rank, volume_1m_rank, target)
@@ -69,6 +68,16 @@ def monthly_volatility_and_volume(prices: pd.DataFrame):
     return vol_1m, volume_1m
 
 
+def monthly_risk_free_rate() -> pd.Series:
+    """
+    Compound the daily risk-free rate (factors table) into one rate per month:
+    (1 + rate of day 1) x (1 + rate of day 2) x ... - 1
+    """
+    factors = read_table("factors", parse_dates=["date"])
+    daily_rf = factors.set_index("date")["rf"]
+    return (1 + daily_rf).resample("ME").prod() - 1
+
+
 def build_features(prices: pd.DataFrame) -> pd.DataFrame:
     """Compute features and target for every stock and month."""
     mp = monthly_prices(prices)
@@ -85,9 +94,10 @@ def build_features(prices: pd.DataFrame) -> pd.DataFrame:
         "volume_1m": volume_1m,
     }
 
-    # Next month's return, minus the cross-sectional average that month
+    # Next month's return minus next month's risk-free rate (the excess return)
     next_ret = returns.shift(-1)
-    target = next_ret.sub(next_ret.mean(axis=1), axis=0)
+    next_rf = monthly_risk_free_rate().reindex(returns.index).shift(-1)
+    target = next_ret.sub(next_rf, axis=0)
 
     # Assemble one long table: one row per (month, ticker)
     columns = {name: df.stack() for name, df in raw.items()}
