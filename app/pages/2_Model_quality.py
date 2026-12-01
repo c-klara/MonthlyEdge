@@ -135,7 +135,7 @@ baseline["Hit rate (%)"] = np.nan
 rows.append({"Model": "Always 0% (benchmark)", **baseline})
 
 table = pd.DataFrame(rows).set_index("Model")
-st.dataframe(table.style.format("{:.2f}", na_rep="–"))
+st.table(table.style.format("{:.2f}", na_rep="–"))
 st.caption("Lower MAE/RMSE is better. R² above 0 means the model beats "
            "guessing 0%. A hit rate above 50% means the direction is "
            "right more often than not.")
