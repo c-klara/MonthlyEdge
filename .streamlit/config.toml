@@ -1,0 +1,15 @@
+# App-wide look of MonthlyEdge (applies to every page).
+# Streamlit reads this file when the app is started from the project root.
+
+[theme]
+# Deep navy as the accent colour: buttons, links, selected widgets
+primaryColor = "#1F3A5F"
+backgroundColor = "#FFFFFF"
+# Light blue-grey for the sidebar, input fields and bordered boxes
+secondaryBackgroundColor = "#F2F5F9"
+textColor = "#1B2430"
+font = "sans serif"
+
+[client]
+# Hide Streamlit's developer menu and "Deploy" button for a clean demo
+toolbarMode = "viewer"

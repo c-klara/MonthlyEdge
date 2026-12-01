@@ -9,6 +9,9 @@ automatically in the sidebar:
 - 1_Forecast.py       (Cornelius): live forecast for one stock
 - 2_Model_quality.py  (Andri):     how reliable each model is
 
+The app's colours and the hidden developer menu are set for all pages
+in .streamlit/config.toml.
+
 Run from the project root:  streamlit run app/app.py
 """
 
@@ -17,7 +20,6 @@ import sys
 from pathlib import Path
 
 import altair as alt
-import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -25,7 +27,6 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.config import DB_PATH  # noqa: E402
-from src.database import read_table  # noqa: E402
 
 # App name chosen by the team; change it here only
 APP_NAME = "MonthlyEdge"
@@ -35,31 +36,39 @@ APP_NAME = "MonthlyEdge"
 TICKER_KEY = "ticker"
 FORECAST_PAGE = Path(__file__).parent / "pages" / "1_Forecast.py"
 
-st.set_page_config(page_title=APP_NAME, page_icon="📈", layout="wide")
+
+st.set_page_config(page_title=APP_NAME, page_icon=":material/trending_up:",
+                   layout="wide")
+
+
+# --- Data access -------------------------------------------------------------
+def query(sql: str) -> pd.DataFrame:
+    """Run one SQL query against the project database and return the result."""
+    with sqlite3.connect(DB_PATH) as conn:
+        return pd.read_sql(sql, conn)
 
 
 def table_exists(name: str) -> bool:
     """Return True if the given table exists in the project database."""
-    with sqlite3.connect(DB_PATH) as conn:
-        row = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-            (name,),
-        ).fetchone()
-    return row is not None
+    result = query(f"SELECT name FROM sqlite_master "
+                   f"WHERE type='table' AND name='{name}'")
+    return not result.empty
 
 
 @st.cache_data
 def database_summary() -> dict:
     """
-    Key facts about our data, read live from the database:
-    number of stocks, the years covered and the date of the latest price.
+    Key facts about our data: number of stocks, first and last price date.
+
+    Computed inside the database with one SQL query, so the home page
+    loads instantly instead of reading all 2.5 million price rows.
     """
-    prices = read_table("prices", parse_dates=["date"])
+    row = query("SELECT COUNT(DISTINCT ticker) AS stocks, "
+                "MIN(date) AS first, MAX(date) AS last FROM prices").iloc[0]
     return {
-        "stocks": prices["ticker"].nunique(),
-        "start": prices["date"].min().year,
-        "end": prices["date"].max().year,
-        "latest": prices["date"].max(),
+        "stocks": int(row["stocks"]),
+        "first": pd.Timestamp(row["first"]),
+        "last": pd.Timestamp(row["last"]),
     }
 
 
@@ -68,50 +77,76 @@ def track_record() -> pd.DataFrame | None:
     """
     Direction hit rate per test year and model, from the `predictions`
     table written by src/train.py: how often the forecast had the right
-    sign (stock beats / trails the market). Returns None until the
+    sign (stock beats / trails the average stock). Returns None until the
     models have been tested.
     """
     if not table_exists("predictions"):
         return None
-    preds = read_table("predictions", parse_dates=["month"])
-    preds["year"] = preds["month"].dt.year
-    preds["hit"] = np.sign(preds["prediction"]) == np.sign(preds["actual"])
-    # One row per year, one column per model, values in percent
-    return preds.pivot_table(index="year", columns="model",
-                             values="hit", aggfunc="mean") * 100
+    # A hit = forecast and actual result have the same sign (both > 0 or both < 0)
+    return query(
+        """
+        SELECT CAST(strftime('%Y', month) AS INTEGER) AS year,
+               model,
+               100.0 * AVG((prediction > 0) = (actual > 0)) AS hit_rate
+        FROM predictions
+        GROUP BY year, model
+        ORDER BY year, model
+        """
+    )
 
 
-# --- Title and the question the app answers --------------------------------
+# --- Hero: name, question and the one-sentence promise ----------------------
 st.title(APP_NAME)
 st.subheader("Will this stock beat the market next month?")
-
-# --- Problem and use case (Requirement 1) ----------------------------------
 st.markdown(
-    """
-    Large asset managers employ quantitative research teams that test
-    systematically whether a stock is likely to outperform. Smaller asset
-    managers and family offices usually decide with spreadsheets and
-    intuition instead.
-
-    **MonthlyEdge closes that gap.** Enter any S&P 500 stock, and
-    machine-learning models we trained ourselves forecast how it will do
-    next month **compared with the other S&P 500 stocks**, together with an
-    honest measure of how reliable such forecasts have been in the past.
-    """
+    "Machine-learning forecasts for every S&P 500 stock, with an honest "
+    "record of how often they were right."
 )
 
 # --- Quick start: type a ticker, jump to the forecast (Requirement 4) ------
 # Shown only once the forecast page exists, so the button never breaks
 if FORECAST_PAGE.exists():
-    left, right = st.columns([3, 1], vertical_alignment="bottom")
-    ticker = left.text_input("Try it: enter an S&P 500 ticker",
-                             placeholder="e.g. AAPL, MSFT, NVDA")
-    if right.button("Get forecast", type="primary", use_container_width=True):
+    with st.form("quick_start", border=False):
+        left, right = st.columns([4, 1], vertical_alignment="bottom")
+        ticker = left.text_input("Enter an S&P 500 ticker",
+                                 placeholder="e.g. AAPL, MSFT, NVDA")
+        submitted = right.form_submit_button(
+            "Get forecast", type="primary", width="stretch")
+    if submitted:
         if ticker.strip():
             st.session_state[TICKER_KEY] = ticker.strip().upper()
             st.switch_page("pages/1_Forecast.py")
         else:
             st.warning("Please enter a ticker first.")
+
+# --- Problem and use case (Requirement 1) ----------------------------------
+st.divider()
+st.header("Why MonthlyEdge")
+st.markdown(
+    """
+    Large asset managers employ quantitative research teams that test
+    systematically whether a stock is likely to outperform. Smaller asset
+    managers and family offices usually decide with spreadsheets and
+    intuition instead. **MonthlyEdge closes that gap:** a systematic,
+    tested second opinion on any S&P 500 stock, in seconds.
+    """
+)
+
+# --- How it works: three steps at a glance (Requirements 1, 2, 5) ----------
+st.header("How it works")
+step1, step2, step3 = st.columns(3)
+with step1.container(border=True, height="stretch"):
+    st.markdown("#### :material/database: 1 · Data")
+    st.markdown("Daily prices of all S&P 500 stocks since 2004, loaded through "
+                "the yfinance API and stored in our own SQLite database.")
+with step2.container(border=True, height="stretch"):
+    st.markdown("#### :material/model_training: 2 · Models")
+    st.markdown("Three indicators per stock and month feed models we trained "
+                "ourselves, each tested on years it never saw.")
+with step3.container(border=True, height="stretch"):
+    st.markdown("#### :material/insights: 3 · Forecast")
+    st.markdown("For the stock you choose: will it beat the average S&P 500 "
+                "stock next month, and by how much?")
 
 # --- Key facts, read live from the database (Requirement 2) ---------------
 if not DB_PATH.exists():
@@ -120,67 +155,84 @@ if not DB_PATH.exists():
 
 summary = database_summary()
 record = track_record()
-col1, col2, col3, col4 = st.columns(4)
-col1.metric("Stocks covered", f"{summary['stocks']}")
-col2.metric("Price history", f"{summary['start']}–{summary['end']}")
-col3.metric("Models tested", f"{record.shape[1]}" if record is not None else "–")
-col4.metric("Latest price data", f"{summary['latest']:%d %b %Y}")
 
-# --- Track record: a first look at forecast quality (Requirement 3) --------
+st.header("At a glance")
+col1, col2, col3, col4 = st.columns(4)
+col1.metric("Stocks covered", f"{summary['stocks']}",
+            help="S&P 500 members with price data in our database.")
+col2.metric("Price history", f"{summary['first'].year}–{summary['last'].year}",
+            help="Daily closing prices and volumes from Yahoo Finance.")
+col3.metric("Models tested",
+            f"{record['model'].nunique()}" if record is not None else "–",
+            help="Each model was tested on 2019–2025 after training only "
+                 "on earlier years.")
+col4.metric("Latest price data", f"{summary['last']:%d %b %Y}",
+            help="Most recent trading day in the database.")
+
+# --- Track record: how often the direction was right (Requirement 3) -------
 if record is not None:
     st.header("Track record")
     st.markdown(
-        "How often did the forecast get the direction right? Each year below "
-        "was predicted by a model trained **only on earlier years**. The "
-        "dashed line at 50% is what a coin flip would achieve."
+        "How often did the forecast get the direction right? Each year was "
+        "predicted by a model trained **only on earlier years**. The dashed "
+        "line at 50% is what a coin flip would achieve."
     )
-    # Long format for Altair: one row per (year, model)
-    data = record.reset_index().melt("year", var_name="Model",
-                                     value_name="Direction correct (%)")
-    lines = alt.Chart(data).mark_line(point=True).encode(
-        x=alt.X("year:O", title="Test year"),
-        y=alt.Y("Direction correct (%):Q", scale=alt.Scale(zero=False)),
-        color="Model:N",
+    lines = alt.Chart(record).mark_line(point=True, strokeWidth=2.5).encode(
+        x=alt.X("year:O", title="Test year", axis=alt.Axis(labelAngle=0)),
+        y=alt.Y("hit_rate:Q", title="Direction correct (%)",
+                scale=alt.Scale(zero=False)),
+        color=alt.Color("model:N", title="Model",
+                        scale=alt.Scale(scheme="tableau10")),
+        tooltip=[alt.Tooltip("year:O", title="Year"),
+                 alt.Tooltip("model:N", title="Model"),
+                 alt.Tooltip("hit_rate:Q", title="Correct (%)", format=".1f")],
     )
     # Coin-flip benchmark: 50% correct by chance
     coin_flip = alt.Chart(pd.DataFrame({"y": [50]})).mark_rule(
-        strokeDash=[6, 4], color="gray").encode(y=alt.Y("y:Q", title="Direction correct (%)"))
-    st.altair_chart(lines + coin_flip, use_container_width=True)
-    best = record.mean().idxmax()
-    st.caption(
-        f"Average over all test years: {best} {record[best].mean():.1f}%. "
-        "Details per model and stock are on the Model quality page."
+        strokeDash=[6, 4], color="gray").encode(y="y:Q")
+    st.altair_chart(lines + coin_flip, width="stretch")
+
+    averages = record.groupby("model")["hit_rate"].mean()
+    st.caption(f"Best average over all test years: {averages.idxmax()} "
+               f"with {averages.max():.1f}% correct. Details per model and "
+               "stock are on the Model quality page.")
+
+# --- Details on demand ------------------------------------------------------
+st.header("Good to know")
+with st.expander("What exactly does the forecast mean?"):
+    st.markdown(
+        """
+        The models predict a stock's **relative return**: its return next
+        month minus the average return of all S&P 500 stocks that month.
+        Example: the stock rises 3% while the average stock rises 1%, so
+        the relative return is **+2%**. A positive forecast means the model
+        expects the stock to beat the average stock.
+        """
+    )
+with st.expander("Which information do the models use?"):
+    st.markdown(
+        """
+        Three indicators, computed from past prices only:
+        - **Momentum:** the stock's return over the last six months
+        - **Volatility:** how strongly the price swung in the last month
+        - **Trading activity:** how much money was traded per day
+
+        Each indicator is ranked against all other stocks that month, so
+        the models compare stocks with each other rather than with history.
+        """
+    )
+with st.expander("How were the models tested?"):
+    st.markdown(
+        """
+        For every year from 2019 to 2025, the models were trained only on
+        the years before it and then forecast that year, month by month.
+        This mirrors real use: no model ever saw the future it predicted.
+        Every model must also beat the simplest possible forecast, always
+        guessing 0%.
+        """
     )
 
-# --- How to use the app ---------------------------------------------------
-st.header("How to use it")
-st.markdown(
-    """
-    1. **Forecast:** type a ticker (for example AAPL) and choose a model.
-       The app loads the latest prices live and shows next month's forecast
-       with its typical error range.
-    2. **Model quality:** see how accurate each model was on 2019–2025,
-       years it never saw in training, and how it compares with simply
-       guessing 0%.
-    """
-)
-
-# --- What the forecast means ---------------------------------------------
-st.header("What the forecast means")
-st.markdown(
-    """
-    The models predict a stock's **relative return**: its return next month
-    minus the average return of all S&P 500 stocks that month. Example: the
-    stock rises 3% while the average stock rises 1%, so the relative return
-    is **+2%**.
-
-    The forecast is based on three indicators computed from past prices:
-    momentum over the last six months, volatility over the last month, and
-    how much money was traded in the stock per day.
-    """
-)
-
-# --- Disclaimer -----------------------------------------------------------
+# --- Footer: disclaimer and sources -----------------------------------------
 st.divider()
 st.caption(
     "For research and educational purposes only, not investment advice. "
