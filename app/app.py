@@ -164,8 +164,8 @@ col2.metric("Price history", f"{summary['first'].year}–{summary['last'].year}"
             help="Daily closing prices and volumes from Yahoo Finance.")
 col3.metric("Models tested",
             f"{record['model'].nunique()}" if record is not None else "–",
-            help="Each model was tested on 2019–2025 after training only "
-                 "on earlier years.")
+            help="Each model was tested on 2020–2025 after training only "
+                 "on earlier years. Settings were tuned on 2017–2019 only.")
 col4.metric("Latest price data", f"{summary['last']:%d %b %Y}",
             help="Most recent trading day in the database.")
 
@@ -224,9 +224,11 @@ with st.expander("Which information do the models use?"):
 with st.expander("How were the models tested?"):
     st.markdown(
         """
-        For every year from 2019 to 2025, the models were trained only on
-        the years before it and then forecast that year, month by month.
-        This mirrors real use: no model ever saw the future it predicted.
+        First, each model's settings were tuned on 2017–2019 only. Then,
+        for every year from 2020 to 2025, the models were trained only on
+        the years before it and forecast that year, month by month. The
+        test years were never used for tuning, which mirrors real use: no
+        model ever saw the future it predicted.
         Every model must also beat the simplest possible forecast, always
         guessing 0%.
         """
