@@ -44,8 +44,9 @@ FORECAST_PAGE = Path(__file__).parent / "pages" / "1_Forecast.py"
 
 # House colours: HSG green on warm concrete greys. HSG_GREEN is primaryColor in
 # .streamlit/config.toml.
-HSG_GREEN = "#00802F"   # the university's green: buttons, logo, large fills
-GREEN = "#2FA35A"       # a lighter tint of HSG green for text and lines on dark
+HSG_GREEN = "#00802F"   # the university's green: buttons and the logo slash
+DEEP = "#0C3B25"        # dark green surface for the hero, like an annual report
+GREEN = "#5DB07E"       # muted green for positive numbers and lines on dark
 RED = "#D0584F"
 AMBER = "#E3A24A"       # kept for the terminal read-out only
 TEXT = "#ECEEEC"
@@ -223,27 +224,25 @@ st.markdown(
                         to {{ transform: translateX(-50%); }} }}
 
     /* Headline block */
-    .eyebrow {{ font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
-                letter-spacing: 0.16em; text-transform: uppercase;
-                color: {GREEN}; }}
+    .eyebrow {{ font-size: 0.85rem; color: rgba(236,238,236,0.65); }}
     .headline {{ font-family: 'Newsreader', Georgia, serif; font-size: 2.9rem;
                  font-weight: 500; color: {TEXT}; line-height: 1.1;
                  letter-spacing: -0.01em; margin: 0.5rem 0 0.9rem; }}
-    .headline .accent {{ color: {GREEN}; font-style: italic; }}
+    .headline .accent {{ color: #BFE3CB; font-style: italic; }}
     .lede {{ font-size: 1.02rem; color: {MUTED}; max-width: 780px;
              margin-bottom: 1.6rem; line-height: 1.6; }}
 
     /* Section labels: Swiss numbering with a thin rule, e.g. "01 / FORECAST MAP" */
-    .label {{ font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem;
-              letter-spacing: 0.12em; text-transform: uppercase; color: {TEXT};
-              margin: 2.6rem 0 0.9rem; padding-top: 0.6rem;
-              border-top: 1px solid {LINE}; }}
-    .label .key {{ color: {GREEN}; margin-right: 0.5rem; }}
+    .label {{ font-family: 'Newsreader', Georgia, serif; font-size: 1.55rem;
+              font-weight: 500; color: {TEXT}; margin: 2.8rem 0 1rem;
+              padding-top: 0.9rem; border-top: 1px solid {LINE}; }}
+    .label .key {{ font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+                   color: {MUTED}; margin-right: 0.9rem; vertical-align: 0.35em; }}
 
     /* Key figures as terminal panels */
     div[data-testid="stMetric"] {{
         background: {PANEL}; border: 1px solid {LINE};
-        border-top: 2px solid {GREEN}; border-radius: 4px;
+        border-top: 2px solid {GREEN}; border-radius: 0;
         padding: 0.9rem 1.1rem;
     }}
     div[data-testid="stMetricLabel"] p {{
@@ -258,15 +257,15 @@ st.markdown(
     /* Chart panels and their titles */
     div[data-testid="stVerticalBlockBorderWrapper"] {{
         background: {PANEL}; border-color: {LINE} !important;
-        border-radius: 4px;
+        border-radius: 0 !important;
     }}
-    .panel-title {{ font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem;
-                    letter-spacing: 0.06em; color: {TEXT};
-                    text-transform: uppercase; }}
-    .panel-title span {{ color: {MUTED}; }}
+    .panel-title {{ font-size: 0.95rem; font-weight: 600;
+                    letter-spacing: 0; color: {TEXT};
+                    margin-bottom: 0.3rem; }}
+    .panel-title span {{ color: {MUTED}; font-weight: 400; }}
 
     /* Step panels */
-    .step {{ background: {PANEL}; border: 1px solid {LINE}; border-radius: 4px;
+    .step {{ background: {PANEL}; border: 1px solid {LINE}; border-radius: 0;
              padding: 1.1rem; height: 100%; }}
     .step .num {{ font-family: 'IBM Plex Mono', monospace; color: {GREEN};
                   font-size: 0.75rem; letter-spacing: 0.12em; }}
@@ -274,33 +273,28 @@ st.markdown(
                     font-size: 1.1rem; color: {TEXT}; margin: 0.3rem 0; }}
     .step .text {{ color: {MUTED}; font-size: 0.9rem; line-height: 1.55; }}
 
-    /* Hero: headline left, terminal read-out right, on concrete with a 12-column grid */
-    .hero {{ position: relative; overflow: hidden; display: flex; gap: 2.5rem;
-             align-items: stretch; border: 1px solid {LINE}; border-radius: 6px;
-             padding: 2.4rem 3.2rem 2.4rem 2.2rem; margin-bottom: 1.4rem;
-             border-left: 4px solid {HSG_GREEN};
-             background:
-               url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
-               linear-gradient(90deg, {LINE} 1px, transparent 1px) 0 0 / calc(100% / 12) 100%,
-               #141716; }}
+    /* Hero: headline left, read-out right, on a solid dark-green surface */
+    .hero {{ position: relative; display: flex; gap: 3rem; align-items: stretch;
+             padding: 2.8rem 3.4rem 2.8rem 2.6rem; margin-bottom: 1.4rem;
+             background: {DEEP}; }}
     /* St. Gallen's coordinates, set vertically along the right edge */
-    .coords {{ position: absolute; right: 0.55rem; top: 50%; z-index: 1;
+    .coords {{ position: absolute; right: 0.9rem; top: 50%; z-index: 1;
                transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl;
                font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem;
-               letter-spacing: 0.2em; color: {MUTED}; }}
+               letter-spacing: 0.2em; color: rgba(236,238,236,0.45); }}
     .hero-left {{ flex: 1.6; position: relative; z-index: 1; }}
-    .hero .lede {{ margin-bottom: 0; }}
+    .hero .lede {{ margin-bottom: 0; color: rgba(236,238,236,0.72); }}
     .hero .headline {{ font-size: 2.45rem; }}
-    .term {{ flex: 1; position: relative; z-index: 1; background: rgba(17,19,18,0.92);
-             border: 1px solid {LINE}; border-radius: 4px; padding: 1rem 1.1rem;
+    .term {{ flex: 1; position: relative; z-index: 1; background: rgba(0,0,0,0.28);
+             padding: 1.1rem 1.2rem;
              font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; }}
-    .term .head {{ color: {AMBER}; letter-spacing: 0.1em; margin-bottom: 0.6rem;
+    .term .head {{ color: {TEXT}; letter-spacing: 0.1em; margin-bottom: 0.6rem;
                    display: flex; justify-content: space-between; }}
     .term .head .live {{ color: {GREEN}; animation: blink 1.6s step-end infinite; }}
     @keyframes blink {{ 50% {{ opacity: 0.25; }} }}
     .term .row {{ display: flex; align-items: baseline; gap: 0.5rem;
                   padding: 0.32rem 0; color: {MUTED}; }}
-    .term .row .fill {{ flex: 1; border-bottom: 1px dotted {LINE}; }}
+    .term .row .fill {{ flex: 1; border-bottom: 1px solid rgba(236,238,236,0.12); }}
     .term .row b {{ color: {TEXT}; font-weight: 500; }}
     .term .row b.g {{ color: {GREEN}; }}
 
@@ -324,8 +318,8 @@ st.markdown(
 
 
 def label(key: str, text: str) -> None:
-    """Section label with Swiss numbering, e.g. 01 / FORECAST MAP."""
-    st.markdown(f'<div class="label"><span class="key">{key} /</span>{text}</div>',
+    """Section title with a small number, e.g. 01 Forecast map."""
+    st.markdown(f'<div class="label"><span class="key">{key}</span>{text}</div>',
                 unsafe_allow_html=True)
 
 
@@ -419,7 +413,7 @@ st.markdown(
     f"""
     <div class="hero">
       <div class="hero-left">
-        <div class="eyebrow">Machine-learning forecasts · S&amp;P 500</div>
+        <div class="eyebrow">Machine-learning forecasts for the S&amp;P 500</div>
         <div class="headline">Will this stock beat the market
         <span class="accent">next month?</span></div>
         <div class="lede">Large asset managers have research teams for this
@@ -457,7 +451,7 @@ if FORECAST_PAGE.exists():
 # --- Forecast map: every stock at a glance (Requirements 2, 3) ---------------
 if forecast is not None:
     month_name = f"{forecast['month']:%B %Y}"
-    label("01", f"Forecast map · {month_name} · average of the three models")
+    label("01", f"Forecast map, {month_name}")
     stocks = forecast["stocks"].sort_values("ticker").reset_index(drop=True)
     # Lay the stocks out alphabetically on a grid, 25 per row
     columns_per_row = 25
@@ -513,7 +507,7 @@ if forecast is not None:
 
 # --- Evidence: two charts side by side (Requirement 3) ----------------------
 if record is not None:
-    label("02", "The evidence · test years 2020–2025, never seen in training")
+    label("02", "The evidence, 2020–2025")
     left, right = st.columns(2, gap="medium")
 
     with left.container(border=True, height="stretch"):
