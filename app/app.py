@@ -5,7 +5,7 @@ Designed as a dark research terminal: a live ticker tape with this month's
 forecasts, the question and ticker search, key figures as panels, then the
 evidence as two charts side by side.
 
-- Requirement 1: the problem and use case (headline and "How it works")
+- Requirement 1: the problem and use case (hero and "Methodology")
 - Requirement 2: every figure is read live from our SQLite database
 - Requirement 3: ticker tape, track record and forecast-group charts
 - Requirement 4: ticker search that jumps to the forecast page
@@ -177,17 +177,17 @@ def latest_forecast() -> dict | None:
 
 # --- Look and feel -----------------------------------------------------------
 # Streamlit has no built-in header bar, ticker tape or panel styles, so a
-# little CSS is added here. Fonts: Newsreader (academic serif) for headlines,
-# Inter Tight (Swiss-style grotesque) for text, IBM Plex Mono for data.
+# little CSS is added here. Fonts: EB Garamond (classic serif) for headlines,
+# Hanken Grotesk for text, Geist Mono for numbers and data.
 st.markdown(
     f"""
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@700&family=Inter+Tight:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@700&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Hanken+Grotesk:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap');
     html, body, .stMarkdown, p, li, label {{
-        font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+        font-family: 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif;
     }}
     .block-container {{ padding-top: 3.2rem; max-width: 1240px; }}
-    .mono {{ font-family: 'IBM Plex Mono', monospace; }}
+    .mono {{ font-family: 'Geist Mono', 'IBM Plex Mono', monospace; }}
 
     /* Top bar: logo and wordmark left, terminal status right */
     .topbar {{
@@ -199,10 +199,10 @@ st.markdown(
                  font-size: 1.2rem; color: {TEXT}; letter-spacing: 0.02em; }}
     .wordmark .wm {{ font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
                      font-weight: 700; font-size: 1.35rem; letter-spacing: -0.04em; }}
-    .wordmark .sub {{ font-family: 'IBM Plex Mono', monospace; font-weight: 400;
+    .wordmark .sub {{ font-family: 'Geist Mono', 'IBM Plex Mono', monospace; font-weight: 400;
                       color: {MUTED}; font-size: 0.72rem;
                       letter-spacing: 0.08em; }}
-    .status {{ font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem;
+    .status {{ font-family: 'Geist Mono', 'IBM Plex Mono', monospace; font-size: 0.72rem;
                color: {MUTED}; letter-spacing: 0.06em; }}
     .status b {{ color: {AMBER}; font-weight: 500; }}
     .status .dot {{ display: inline-block; width: 7px; height: 7px;
@@ -212,7 +212,7 @@ st.markdown(
     /* Ticker tape: this month's forecasts scrolling past */
     .tape {{ overflow: hidden; white-space: nowrap; border-bottom: 1px solid {LINE};
              padding: 0.55rem 0; margin-bottom: 2.4rem;
-             font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; }}
+             font-family: 'Geist Mono', 'IBM Plex Mono', monospace; font-size: 0.8rem; }}
     .tape-inner {{ display: inline-block; animation: scroll 70s linear infinite; }}
     .tape-item {{ margin-right: 2.2rem; color: {TEXT}; }}
     .tape-item .up {{ color: {GREEN}; }}
@@ -223,7 +223,7 @@ st.markdown(
 
     /* Headline block */
     .eyebrow {{ font-size: 0.85rem; color: {MUTED}; }}
-    .headline {{ font-family: 'Newsreader', Georgia, serif; font-size: 2.9rem;
+    .headline {{ font-family: 'EB Garamond', Garamond, Georgia, serif; font-size: 2.9rem;
                  font-weight: 500; color: {TEXT}; line-height: 1.1;
                  letter-spacing: -0.01em; margin: 0.5rem 0 0.9rem; }}
     .headline .accent {{ color: {GREEN}; font-style: italic; }}
@@ -231,10 +231,10 @@ st.markdown(
              margin-bottom: 1.6rem; line-height: 1.6; }}
 
     /* Section labels: Swiss numbering with a thin rule, e.g. "01 / FORECAST MAP" */
-    .label {{ font-family: 'Newsreader', Georgia, serif; font-size: 1.55rem;
+    .label {{ font-family: 'EB Garamond', Garamond, Georgia, serif; font-size: 1.75rem;
               font-weight: 500; color: {TEXT}; margin: 2.8rem 0 1rem;
               padding-top: 0.9rem; border-top: 1px solid {LINE}; }}
-    .label .key {{ font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+    .label .key {{ font-family: 'Geist Mono', 'IBM Plex Mono', monospace; font-size: 0.75rem;
                    color: {MUTED}; margin-right: 0.9rem; vertical-align: 0.35em; }}
 
     /* Key figures as terminal panels */
@@ -244,11 +244,11 @@ st.markdown(
         padding: 0.9rem 1.1rem;
     }}
     div[data-testid="stMetricLabel"] p {{
-        font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem;
+        font-family: 'Geist Mono', 'IBM Plex Mono', monospace; font-size: 0.7rem;
         text-transform: uppercase; letter-spacing: 0.1em; color: {MUTED};
     }}
     div[data-testid="stMetricValue"] {{
-        font-family: 'IBM Plex Mono', monospace; font-size: 1.7rem;
+        font-family: 'Geist Mono', 'IBM Plex Mono', monospace; font-size: 1.7rem;
         font-weight: 500; color: {TEXT};
     }}
 
@@ -265,9 +265,9 @@ st.markdown(
     /* Step panels */
     .step {{ background: {PANEL}; border: 1px solid {LINE}; border-radius: 0;
              padding: 1.1rem; height: 100%; }}
-    .step .num {{ font-family: 'IBM Plex Mono', monospace; color: {GREEN};
+    .step .num {{ font-family: 'Geist Mono', 'IBM Plex Mono', monospace; color: {GREEN};
                   font-size: 0.75rem; letter-spacing: 0.12em; }}
-    .step .title {{ font-family: 'Newsreader', Georgia, serif; font-weight: 500;
+    .step .title {{ font-family: 'EB Garamond', Garamond, Georgia, serif; font-weight: 500;
                     font-size: 1.1rem; color: {TEXT}; margin: 0.3rem 0; }}
     .step .text {{ color: {MUTED}; font-size: 0.9rem; line-height: 1.55; }}
 
@@ -277,21 +277,21 @@ st.markdown(
     /* St. Gallen's coordinates, set vertically along the right edge */
     .coords {{ position: absolute; right: 0.9rem; top: 50%; z-index: 1;
                transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl;
-               font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem;
+               font-family: 'Geist Mono', 'IBM Plex Mono', monospace; font-size: 0.62rem;
                letter-spacing: 0.2em; color: rgba(236,238,236,0.45); }}
     .hero-left {{ flex: 1; position: relative; z-index: 1; }}
     /* Key figures: large serif numbers, no boxes */
     .figures {{ display: flex; gap: 3rem; margin: 2.2rem 0 0.4rem; }}
     .fig {{ flex: 1; border-top: 1px solid {LINE}; padding-top: 0.9rem; }}
-    .fig .num {{ font-family: 'Newsreader', Georgia, serif; font-size: 2.6rem;
+    .fig .num {{ font-family: 'EB Garamond', Garamond, Georgia, serif; font-size: 3rem;
                  font-weight: 500; color: {TEXT}; line-height: 1; }}
     .fig .cap {{ color: {MUTED}; font-size: 0.9rem; margin-top: 0.5rem;
                  line-height: 1.45; max-width: 260px; }}
     .hero .lede {{ margin-bottom: 0; color: {MUTED}; max-width: 920px; }}
-    .hero .headline {{ font-size: 3rem; }}
+    .hero .headline {{ font-size: 3.3rem; line-height: 1.08; }}
     .term {{ flex: 1; position: relative; z-index: 1; background: rgba(0,0,0,0.28);
              padding: 1.1rem 1.2rem;
-             font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; }}
+             font-family: 'Geist Mono', 'IBM Plex Mono', monospace; font-size: 0.78rem; }}
     .term .head {{ color: {TEXT}; letter-spacing: 0.1em; margin-bottom: 0.6rem;
                    display: flex; justify-content: space-between; }}
     .term .head .live {{ color: {GREEN}; animation: blink 1.6s step-end infinite; }}
@@ -303,7 +303,7 @@ st.markdown(
     .term .row b.g {{ color: {GREEN}; }}
 
     /* Highest / lowest forecasts list */
-    .movers {{ font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; }}
+    .movers {{ font-family: 'Geist Mono', 'IBM Plex Mono', monospace; font-size: 0.8rem; }}
     .movers .h {{ color: {MUTED}; letter-spacing: 0.1em; font-size: 0.7rem;
                   margin: 0.2rem 0 0.4rem; }}
     .movers .r {{ display: flex; justify-content: space-between;
@@ -316,7 +316,7 @@ st.markdown(
                margin-top: 3.5rem; padding-top: 1.4rem; font-size: 0.8rem;
                color: {MUTED}; line-height: 1.65; }}
     .footer .fcol {{ flex: 1; }}
-    .footer .fh {{ font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem;
+    .footer .fh {{ font-family: 'Geist Mono', 'IBM Plex Mono', monospace; font-size: 0.68rem;
                    letter-spacing: 0.1em; text-transform: uppercase;
                    color: {TEXT}; margin-bottom: 0.4rem; }}
     </style>
@@ -344,9 +344,9 @@ def style_chart(chart: alt.Chart) -> alt.Chart:
             .configure_view(strokeWidth=0)
             .configure_axis(domain=False, gridColor=LINE, tickColor=LINE,
                             labelColor=MUTED, titleColor=MUTED,
-                            labelFont="IBM Plex Mono, monospace", titleFont="IBM Plex Mono, monospace",
+                            labelFont="Geist Mono, IBM Plex Mono, monospace", titleFont="Geist Mono, IBM Plex Mono, monospace",
                             titleFontWeight=400, labelFontSize=11)
-            .configure_legend(labelColor=TEXT, labelFont="IBM Plex Mono, monospace",
+            .configure_legend(labelColor=TEXT, labelFont="Geist Mono, IBM Plex Mono, monospace",
                               orient="bottom", direction="horizontal",
                               columns=3, labelFontSize=11, labelLimit=0,
                               symbolSize=50))
@@ -396,17 +396,19 @@ if record is not None:
     groups = forecast_groups(best)
     spread = groups["actual"].iloc[-1] - groups["actual"].iloc[0]
 
-# --- Hero: just the question and the use case (Requirement 1) ---------------
+# --- Hero: what MonthlyEdge does and for whom (Requirement 1) ---------------
 # Kept deliberately quiet; detail builds up section by section further down.
 st.markdown(
     """
     <div class="hero">
       <div class="hero-left">
-        <div class="eyebrow">Machine-learning forecasts for the S&amp;P 500</div>
-        <div class="headline">Will this stock beat the market
-        <span class="accent">next month?</span></div>
-        <div class="lede">A systematic, tested second opinion on any S&amp;P 500
-        stock, for asset managers without a research team of their own.</div>
+        <div class="eyebrow">Quantitative research · S&amp;P 500</div>
+        <div class="headline">Monthly forecasts for every S&amp;P 500 stock,
+        <span class="accent">tested before they are trusted.</span></div>
+        <div class="lede">Three models we trained ourselves estimate how each stock
+        will perform against the average S&amp;P 500 stock next month, with
+        their full out-of-sample record alongside. Built for asset managers
+        and family offices without a quantitative research team.</div>
       </div>
     </div>
     """,
@@ -430,13 +432,13 @@ if FORECAST_PAGE.exists():
             st.warning("Please enter a ticker first.")
 
 # --- Three key figures, read live from the database (Requirement 2) --------
-figures = [(f"{summary['stocks']}", "S&amp;P 500 stocks, daily prices "
-            f"{summary['first'].year}–{summary['last'].year}")]
+figures = [(f"{summary['stocks']}", "S&amp;P 500 stocks covered, with daily "
+            f"prices since {summary['first'].year}")]
 if record is not None:
-    figures += [(f"{averages.max():.1f}%", "of directions correct, "
-                 "against 50% for a coin flip"),
-                (f"{spread:+.1f} pp", "per month between the highest- and "
-                 "lowest-rated tenth of stocks")]
+    figures += [(f"{averages.max():.1f}%", "of monthly directions called "
+                 "correctly out of sample, against 50% by chance"),
+                (f"{spread:+.1f} pp", "monthly return gap between the "
+                 "highest- and lowest-rated tenth of stocks")]
 st.markdown(
     '<div class="figures">' + "".join(
         f'<div class="fig"><div class="num">{num}</div><div class="cap">{cap}</div></div>'
@@ -473,7 +475,7 @@ if forecast is not None:
                                  format="+.2f"),
                      alt.Tooltip("votes:Q", title="Models agreeing")],
         )
-        names = base.mark_text(font="IBM Plex Mono, monospace", fontSize=7,
+        names = base.mark_text(font="Geist Mono, IBM Plex Mono, monospace", fontSize=7,
                                color=TEXT).encode(text="ticker:N")
         st.altair_chart(style_chart((tiles + names).properties(height=n_rows * 24)),
                         width="stretch")
@@ -481,7 +483,7 @@ if forecast is not None:
                    "stock, sorted alphabetically.")
 
     with list_col.container(border=True, height="stretch"):
-        panel_title("Extremes", "this month")
+        panel_title("Strongest signals", "this month")
 
         def mover_rows(frame: pd.DataFrame) -> str:
             """HTML lines for the list: ticker, forecast, model votes."""
@@ -503,7 +505,7 @@ if forecast is not None:
 
 # --- Evidence: two charts side by side (Requirement 3) ----------------------
 if record is not None:
-    label("02", "The evidence, 2020–2025")
+    label("02", "Track record, 2020–2025")
     left, right = st.columns(2, gap="medium")
 
     with left.container(border=True, height="stretch"):
@@ -547,15 +549,18 @@ if record is not None:
                    f"Top group vs. bottom group: {spread:+.2f} percentage "
                    "points per month.")
 
-# --- How it works: three steps (Requirements 1, 2, 5) -----------------------
-label("03", "How it works")
+# --- Methodology: three steps (Requirements 1, 2, 5) ----------------------
+label("03", "Methodology")
 steps = [
-    ("01 / DATA", "Prices via API", "Daily prices of all S&amp;P 500 stocks "
-     "since 2004, loaded through the yfinance API into our own SQLite database."),
-    ("02 / MODELS", "Trained in-house", "Three indicators per stock and month "
-     "feed three models we trained ourselves, tuned on 2017–2019 only."),
-    ("03 / FORECAST", "One clear answer", "For the stock you choose: will it "
-     "beat the average S&amp;P 500 stock next month, and by how much?"),
+    ("01 / DATA", "Market data", "Daily prices and volumes of all S&amp;P 500 "
+     "stocks since 2004, loaded through the yfinance API into our own SQLite "
+     "database."),
+    ("02 / MODELS", "Three in-house models", "Momentum, volatility and trading "
+     "activity feed a linear regression, a random forest and gradient "
+     "boosting, tuned on 2017–2019 only."),
+    ("03 / TEST", "Out-of-sample record", "Every year from 2020 to 2025 is "
+     "forecast by models trained only on earlier years, and compared with "
+     "always guessing 0%."),
 ]
 for column, (num, title, text) in zip(st.columns(3), steps):
     column.markdown(
@@ -565,7 +570,7 @@ for column, (num, title, text) in zip(st.columns(3), steps):
     )
 
 # --- Details on demand -------------------------------------------------------
-label("04", "Good to know")
+label("04", "Notes")
 with st.expander("What exactly does the forecast mean?"):
     st.markdown(
         """
