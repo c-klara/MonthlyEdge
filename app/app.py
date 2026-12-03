@@ -95,12 +95,89 @@ def track_record() -> pd.DataFrame | None:
     )
 
 
-# --- Hero: name, question and the one-sentence promise ----------------------
-st.title(APP_NAME)
-st.subheader("Will this stock beat the market next month?")
+@st.cache_data
+def forecast_groups(model: str) -> pd.DataFrame:
+    """
+    Do higher forecasts really lead to higher returns? For one model, sort
+    the stocks each test month into ten equal groups by their forecast
+    (1 = lowest, 10 = highest) and average what each group really earned
+    relative to the average stock. If the model has learned something, the
+    bars rise from left to right.
+    """
+    preds = query(f"SELECT month, prediction, actual FROM predictions "
+                  f"WHERE model = '{model}'")
+    # Rank within each month first, so every month contributes equally
+    preds["group"] = preds.groupby("month")["prediction"].transform(
+        lambda p: pd.qcut(p.rank(method="first"), 10, labels=False) + 1)
+    groups = preds.groupby("group")["actual"].mean().mul(100).reset_index()
+    groups.columns = ["group", "actual"]
+    return groups
+
+
+# --- Styling: navy banner and card-style key figures -----------------------
+# Streamlit has no built-in banner, so a little CSS is added here. Colours
+# match the theme in .streamlit/config.toml.
 st.markdown(
-    "Machine-learning forecasts for every S&P 500 stock, with an honest "
-    "record of how often they were right."
+    """
+    <style>
+    .hero {
+        background: linear-gradient(135deg, #1F3A5F 0%, #2E5A8C 100%);
+        border-radius: 16px;
+        padding: 2.6rem 2.4rem 2.2rem;
+        margin-bottom: 1.5rem;
+        color: #FFFFFF;
+    }
+    .hero .eyebrow {
+        font-size: 0.8rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        opacity: 0.75;
+        margin-bottom: 0.4rem;
+    }
+    .hero h1 {
+        color: #FFFFFF;
+        font-size: 3rem;
+        font-weight: 700;
+        padding: 0;
+        margin: 0 0 0.6rem;
+    }
+    .hero .question {
+        font-size: 1.45rem;
+        font-weight: 600;
+        margin-bottom: 0.4rem;
+    }
+    .hero .promise {
+        font-size: 1.05rem;
+        opacity: 0.85;
+        margin: 0;
+    }
+    /* Key figures as cards instead of loose numbers */
+    div[data-testid="stMetric"] {
+        background: #F2F5F9;
+        border: 1px solid #E1E7EF;
+        border-radius: 12px;
+        padding: 1rem 1.2rem;
+    }
+    div[data-testid="stMetricValue"] {
+        font-size: 1.7rem;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+# --- Hero: name, question and the one-sentence promise ----------------------
+st.markdown(
+    f"""
+    <div class="hero">
+        <div class="eyebrow">Machine-learning forecasts · S&amp;P 500</div>
+        <h1>{APP_NAME}</h1>
+        <div class="question">Will this stock beat the market next month?</div>
+        <p class="promise">Forecasts from models we trained ourselves, with an
+        honest record of how often they were right.</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
 
 # --- Quick start: type a ticker, jump to the forecast (Requirement 4) ------
@@ -120,7 +197,6 @@ if FORECAST_PAGE.exists():
             st.warning("Please enter a ticker first.")
 
 # --- Problem and use case (Requirement 1) ----------------------------------
-st.divider()
 st.header("Why MonthlyEdge")
 st.markdown(
     """
@@ -166,7 +242,7 @@ col3.metric("Models tested",
             f"{record['model'].nunique()}" if record is not None else "–",
             help="Each model was tested on 2020–2025 after training only "
                  "on earlier years. Settings were tuned on 2017–2019 only.")
-col4.metric("Latest price data", f"{summary['last']:%d %b %Y}",
+col4.metric("Latest price data", f"{summary['last']:%b %Y}",
             help="Most recent trading day in the database.")
 
 # --- Track record: how often the direction was right (Requirement 3) -------
@@ -196,6 +272,35 @@ if record is not None:
     st.caption(f"Best average over all test years: {averages.idxmax()} "
                f"with {averages.max():.1f}% correct. Details per model and "
                "stock are on the Model quality page.")
+
+    # --- Proof chart: higher forecast, higher real return? (Requirement 3) --
+    best = averages.idxmax()
+    st.header("Do the forecasts hold up?")
+    st.markdown(
+        f"Every test month, we split the stocks into ten groups by their "
+        f"{best.lower()} forecast and checked what each group **really** "
+        "earned next month, compared with the average stock."
+    )
+    groups = forecast_groups(best)
+    bars = alt.Chart(groups).mark_bar(cornerRadiusEnd=4).encode(
+        x=alt.X("group:O", title="Forecast group (1 = lowest forecast, "
+                                 "10 = highest)",
+                axis=alt.Axis(labelAngle=0)),
+        y=alt.Y("actual:Q", title="Real return vs. average stock (%)"),
+        # Navy where the group beat the average stock, red where it trailed
+        color=alt.condition("datum.actual > 0", alt.value("#1F3A5F"),
+                            alt.value("#C0504D")),
+        tooltip=[alt.Tooltip("group:O", title="Group"),
+                 alt.Tooltip("actual:Q", title="Real return vs. average (%)",
+                             format="+.2f")],
+    )
+    zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="gray").encode(
+        y="y:Q")
+    st.altair_chart(bars + zero, width="stretch")
+    spread = groups["actual"].iloc[-1] - groups["actual"].iloc[0]
+    st.caption(f"Test period 2020–2025, {best}. The stocks the model rated "
+               f"highest beat those it rated lowest by {spread:.2f} "
+               "percentage points per month on average.")
 
 # --- Details on demand ------------------------------------------------------
 st.header("Good to know")
