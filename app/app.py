@@ -275,16 +275,23 @@ st.markdown(
 
     /* Hero: headline left, read-out right, on a solid dark-green surface */
     .hero {{ position: relative; display: flex; gap: 3rem; align-items: stretch;
-             padding: 2.8rem 3.4rem 2.8rem 2.6rem; margin-bottom: 1.4rem;
+             padding: 3.2rem 2.8rem; margin-bottom: 1.4rem;
              background: {DEEP}; }}
     /* St. Gallen's coordinates, set vertically along the right edge */
     .coords {{ position: absolute; right: 0.9rem; top: 50%; z-index: 1;
                transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl;
                font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem;
                letter-spacing: 0.2em; color: rgba(236,238,236,0.45); }}
-    .hero-left {{ flex: 1.6; position: relative; z-index: 1; }}
-    .hero .lede {{ margin-bottom: 0; color: rgba(236,238,236,0.72); }}
-    .hero .headline {{ font-size: 2.45rem; }}
+    .hero-left {{ flex: 1; position: relative; z-index: 1; }}
+    /* Key figures: large serif numbers, no boxes */
+    .figures {{ display: flex; gap: 3rem; margin: 2.2rem 0 0.4rem; }}
+    .fig {{ flex: 1; border-top: 1px solid {LINE}; padding-top: 0.9rem; }}
+    .fig .num {{ font-family: 'Newsreader', Georgia, serif; font-size: 2.6rem;
+                 font-weight: 500; color: {TEXT}; line-height: 1; }}
+    .fig .cap {{ color: {MUTED}; font-size: 0.9rem; margin-top: 0.5rem;
+                 line-height: 1.45; max-width: 260px; }}
+    .hero .lede {{ margin-bottom: 0; color: rgba(236,238,236,0.72); max-width: 920px; }}
+    .hero .headline {{ font-size: 3rem; }}
     .term {{ flex: 1; position: relative; z-index: 1; background: rgba(0,0,0,0.28);
              padding: 1.1rem 1.2rem;
              font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; }}
@@ -382,50 +389,24 @@ if forecast is not None:
 else:
     st.markdown('<div style="margin-bottom:2.4rem"></div>', unsafe_allow_html=True)
 
-# --- Key results used in the hero read-out --------------------------------
+# --- Key results, used in the figures row below the hero -------------------
 if record is not None:
     averages = record.groupby("model")["hit_rate"].mean()
     best = averages.idxmax()
     groups = forecast_groups(best)
     spread = groups["actual"].iloc[-1] - groups["actual"].iloc[0]
 
-
-def term_row(key: str, value: str, green: bool = False) -> str:
-    """One line of the terminal read-out: key, dotted leader, value."""
-    css = ' class="g"' if green else ""
-    return (f'<div class="row">{key}<span class="fill"></span>'
-            f'<b{css}>{value}</b></div>')
-
-
-rows = [term_row("UNIVERSE", f"{summary['stocks']} S&amp;P 500 STOCKS"),
-        term_row("PRICE HISTORY", f"{summary['first'].year}–{summary['last'].year}")]
-if forecast is not None:
-    rows.append(term_row("FORECAST FOR", f"{forecast['month']:%b %Y}".upper(), True))
-if record is not None:
-    rows += [term_row("MODELS TESTED", f"{record['model'].nunique()} · IN-HOUSE"),
-             term_row("DIRECTION CORRECT", f"{averages.max():.1f}% VS 50.0%", True),
-             term_row("TOP VS BOTTOM 10%", f"{spread:+.2f} PP / MONTH")]
-if forecast is not None:
-    rows.append(term_row("MODELS AGREE", f"{forecast['agree']:.0f}% OF STOCKS"))
-
-# --- Hero: the question, the use case and the live read-out (Requirements 1, 2)
+# --- Hero: just the question and the use case (Requirement 1) ---------------
+# Kept deliberately quiet; detail builds up section by section further down.
 st.markdown(
-    f"""
+    """
     <div class="hero">
       <div class="hero-left">
         <div class="eyebrow">Machine-learning forecasts for the S&amp;P 500</div>
         <div class="headline">Will this stock beat the market
         <span class="accent">next month?</span></div>
-        <div class="lede">Large asset managers have research teams for this
-        question; smaller asset managers and family offices decide on
-        intuition. MonthlyEdge gives them a systematic, tested second opinion
-        on any S&amp;P 500 stock, in seconds.</div>
-      </div>
-      <div class="coords">47°25′ N · 9°22′ E · ST.GALLEN</div>
-      <div class="term">
-        <div class="head"><span>MONTHLYEDGE &lt;GO&gt;</span>
-          <span class="live">● LIVE DB</span></div>
-        {"".join(rows)}
+        <div class="lede">A systematic, tested second opinion on any S&amp;P 500
+        stock, for asset managers without a research team of their own.</div>
       </div>
     </div>
     """,
@@ -447,6 +428,21 @@ if FORECAST_PAGE.exists():
             st.switch_page("pages/1_Forecast.py")
         else:
             st.warning("Please enter a ticker first.")
+
+# --- Three key figures, read live from the database (Requirement 2) --------
+figures = [(f"{summary['stocks']}", "S&amp;P 500 stocks, daily prices "
+            f"{summary['first'].year}–{summary['last'].year}")]
+if record is not None:
+    figures += [(f"{averages.max():.1f}%", "of directions correct, "
+                 "against 50% for a coin flip"),
+                (f"{spread:+.1f} pp", "per month between the highest- and "
+                 "lowest-rated tenth of stocks")]
+st.markdown(
+    '<div class="figures">' + "".join(
+        f'<div class="fig"><div class="num">{num}</div><div class="cap">{cap}</div></div>'
+        for num, cap in figures) + "</div>",
+    unsafe_allow_html=True,
+)
 
 # --- Forecast map: every stock at a glance (Requirements 2, 3) ---------------
 if forecast is not None:
