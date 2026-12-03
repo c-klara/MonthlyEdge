@@ -2,13 +2,13 @@
 # Streamlit reads this file when the app is started from the project root.
 
 [theme]
-# Dark terminal look with a green accent
+# Dark "concrete" look with HSG green as the accent
 base = "dark"
-primaryColor = "#1FC16B"
-backgroundColor = "#0A0E0C"
+primaryColor = "#00802F"
+backgroundColor = "#111312"
 # Sidebar, input fields and expanders
-secondaryBackgroundColor = "#111815"
-textColor = "#E6EDE9"
+secondaryBackgroundColor = "#181B1A"
+textColor = "#ECEEEC"
 font = "sans serif"
 
 [client]

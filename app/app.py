@@ -42,34 +42,37 @@ APP_NAME = "MonthlyEdge"
 TICKER_KEY = "ticker"
 FORECAST_PAGE = Path(__file__).parent / "pages" / "1_Forecast.py"
 
-# House colours for the dark terminal look. GREEN is primaryColor in
-# .streamlit/config.toml; AMBER marks labels, as in classic market terminals.
-GREEN = "#1FC16B"
-RED = "#E5534B"
-AMBER = "#F2A93B"
-TEXT = "#E6EDE9"
-MUTED = "#7D8B84"
-PANEL = "#111815"
-LINE = "#1F2B25"
-MODEL_COLOURS = [GREEN, "#5B8DEF", AMBER]
+# House colours: HSG green on warm concrete greys. HSG_GREEN is primaryColor in
+# .streamlit/config.toml.
+HSG_GREEN = "#00802F"   # the university's green: buttons, logo, large fills
+GREEN = "#2FA35A"       # a lighter tint of HSG green for text and lines on dark
+RED = "#D0584F"
+AMBER = "#E3A24A"       # kept for the terminal read-out only
+TEXT = "#ECEEEC"
+MUTED = "#8C928F"
+PANEL = "#181B1A"       # warm concrete grey, a nod to the HSG campus buildings
+LINE = "#2A2F2D"
+MODEL_COLOURS = [GREEN, "#C9CFCB", "#5F6B65"]
 
 # Well-known stocks shown first in the ticker tape (if they are in the data)
 TAPE_TICKERS = ["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA",
                 "JPM", "V", "UNH", "XOM", "JNJ", "PG", "MA", "HD", "COST",
                 "NFLX", "KO", "PEP", "DIS", "NKE", "MCD", "BAC", "ORCL"]
 
-# Logo: a placeholder mark until the team has chosen one of the options in
-# assets/logo_options.svg. Three rising bars, the last one in green.
+# Logo: lowercase wordmark "monthly/edge" with the green slash, and the
+# icon "m/" (top bar and browser tab). Sources in assets/logo_lowercase.svg.
 LOGO_SVG = f"""
-<svg width="26" height="26" viewBox="0 0 26 26" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0.5" y="0.5" width="25" height="25" rx="5" fill="{PANEL}" stroke="{LINE}"/>
-  <rect x="6" y="14" width="3.5" height="6" rx="1" fill="{MUTED}"/>
-  <rect x="11.25" y="10" width="3.5" height="10" rx="1" fill="{MUTED}"/>
-  <rect x="16.5" y="5" width="3.5" height="15" rx="1" fill="{GREEN}"/>
+<svg width="28" height="28" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <rect x="1" y="1" width="62" height="62" rx="10" fill="{PANEL}" stroke="{LINE}" stroke-width="2"/>
+  <text x="32" y="44" text-anchor="middle" font-family="Inter, Helvetica Neue, Arial, sans-serif"
+        font-weight="700" font-size="34" letter-spacing="-2" fill="{TEXT}">m<tspan fill="{GREEN}">/</tspan></text>
 </svg>
 """
+WORDMARK = f'monthly<span style="color:{GREEN}">/</span>edge'
+FAVICON = Path(__file__).resolve().parent.parent / "assets" / "favicon.png"
 
-st.set_page_config(page_title=APP_NAME, page_icon=":material/trending_up:",
+st.set_page_config(page_title=APP_NAME,
+                   page_icon=str(FAVICON) if FAVICON.exists() else ":material/trending_up:",
                    layout="wide")
 
 
@@ -175,14 +178,14 @@ def latest_forecast() -> dict | None:
 
 # --- Look and feel -----------------------------------------------------------
 # Streamlit has no built-in header bar, ticker tape or panel styles, so a
-# little CSS is added here. Fonts: Space Grotesk for headlines, IBM Plex Sans
-# for text, IBM Plex Mono for numbers and labels (terminal look).
+# little CSS is added here. Fonts: Newsreader (academic serif) for headlines,
+# Inter Tight (Swiss-style grotesque) for text, IBM Plex Mono for data.
 st.markdown(
     f"""
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@700&family=Inter+Tight:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap');
     html, body, .stMarkdown, p, li, label {{
-        font-family: 'IBM Plex Sans', sans-serif;
+        font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
     }}
     .block-container {{ padding-top: 3.2rem; max-width: 1240px; }}
     .mono {{ font-family: 'IBM Plex Mono', monospace; }}
@@ -193,8 +196,10 @@ st.markdown(
         padding-bottom: 0.8rem; border-bottom: 1px solid {LINE};
     }}
     .wordmark {{ display: flex; align-items: center; gap: 0.7rem;
-                 font-family: 'Space Grotesk', sans-serif; font-weight: 700;
+                 font-family: 'Inter', sans-serif; font-weight: 700;
                  font-size: 1.2rem; color: {TEXT}; letter-spacing: 0.02em; }}
+    .wordmark .wm {{ font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+                     font-weight: 700; font-size: 1.35rem; letter-spacing: -0.04em; }}
     .wordmark .sub {{ font-family: 'IBM Plex Mono', monospace; font-weight: 400;
                       color: {MUTED}; font-size: 0.72rem;
                       letter-spacing: 0.08em; }}
@@ -221,19 +226,19 @@ st.markdown(
     .eyebrow {{ font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
                 letter-spacing: 0.16em; text-transform: uppercase;
                 color: {GREEN}; }}
-    .headline {{ font-family: 'Space Grotesk', sans-serif; font-size: 2.9rem;
-                 font-weight: 700; color: {TEXT}; line-height: 1.1;
+    .headline {{ font-family: 'Newsreader', Georgia, serif; font-size: 2.9rem;
+                 font-weight: 500; color: {TEXT}; line-height: 1.1;
                  letter-spacing: -0.01em; margin: 0.5rem 0 0.9rem; }}
-    .headline .accent {{ color: {GREEN}; }}
+    .headline .accent {{ color: {GREEN}; font-style: italic; }}
     .lede {{ font-size: 1.02rem; color: {MUTED}; max-width: 780px;
              margin-bottom: 1.6rem; line-height: 1.6; }}
 
-    /* Section labels: amber, monospace, with a function-key style tag */
+    /* Section labels: Swiss numbering with a thin rule, e.g. "01 / FORECAST MAP" */
     .label {{ font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem;
-              letter-spacing: 0.12em; text-transform: uppercase;
-              color: {AMBER}; margin: 2.4rem 0 0.8rem; }}
-    .label .key {{ background: {AMBER}; color: #0A0E0C; padding: 0.05rem 0.4rem;
-                   border-radius: 2px; margin-right: 0.6rem; font-weight: 600; }}
+              letter-spacing: 0.12em; text-transform: uppercase; color: {TEXT};
+              margin: 2.6rem 0 0.9rem; padding-top: 0.6rem;
+              border-top: 1px solid {LINE}; }}
+    .label .key {{ color: {GREEN}; margin-right: 0.5rem; }}
 
     /* Key figures as terminal panels */
     div[data-testid="stMetric"] {{
@@ -265,28 +270,28 @@ st.markdown(
              padding: 1.1rem; height: 100%; }}
     .step .num {{ font-family: 'IBM Plex Mono', monospace; color: {GREEN};
                   font-size: 0.75rem; letter-spacing: 0.12em; }}
-    .step .title {{ font-family: 'Space Grotesk', sans-serif; font-weight: 600;
+    .step .title {{ font-family: 'Newsreader', Georgia, serif; font-weight: 500;
                     font-size: 1.1rem; color: {TEXT}; margin: 0.3rem 0; }}
     .step .text {{ color: {MUTED}; font-size: 0.9rem; line-height: 1.55; }}
 
-    /* Hero: headline left, terminal read-out right, over a glowing grid */
+    /* Hero: headline left, terminal read-out right, on concrete with a 12-column grid */
     .hero {{ position: relative; overflow: hidden; display: flex; gap: 2.5rem;
              align-items: stretch; border: 1px solid {LINE}; border-radius: 6px;
-             padding: 2.4rem 2.2rem; margin-bottom: 1.4rem;
+             padding: 2.4rem 3.2rem 2.4rem 2.2rem; margin-bottom: 1.4rem;
+             border-left: 4px solid {HSG_GREEN};
              background:
-               radial-gradient(ellipse at 85% 0%, rgba(31,193,107,0.22), transparent 55%),
-               linear-gradient({LINE} 1px, transparent 1px) 0 0 / 100% 34px,
-               linear-gradient(90deg, {LINE} 1px, transparent 1px) 0 0 / 34px 100%,
-               #0C1210; }}
-    .hero::after {{ content: ""; position: absolute; inset: 0;
-                    background: linear-gradient(90deg, transparent, rgba(31,193,107,0.10), transparent);
-                    width: 40%; animation: sweep 6s ease-in-out infinite; }}
-    @keyframes sweep {{ 0% {{ transform: translateX(-120%); }}
-                        100% {{ transform: translateX(320%); }} }}
+               url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+               linear-gradient(90deg, {LINE} 1px, transparent 1px) 0 0 / calc(100% / 12) 100%,
+               #141716; }}
+    /* St. Gallen's coordinates, set vertically along the right edge */
+    .coords {{ position: absolute; right: 0.55rem; top: 50%; z-index: 1;
+               transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl;
+               font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem;
+               letter-spacing: 0.2em; color: {MUTED}; }}
     .hero-left {{ flex: 1.6; position: relative; z-index: 1; }}
     .hero .lede {{ margin-bottom: 0; }}
     .hero .headline {{ font-size: 2.45rem; }}
-    .term {{ flex: 1; position: relative; z-index: 1; background: rgba(10,14,12,0.85);
+    .term {{ flex: 1; position: relative; z-index: 1; background: rgba(17,19,18,0.92);
              border: 1px solid {LINE}; border-radius: 4px; padding: 1rem 1.1rem;
              font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; }}
     .term .head {{ color: {AMBER}; letter-spacing: 0.1em; margin-bottom: 0.6rem;
@@ -319,8 +324,8 @@ st.markdown(
 
 
 def label(key: str, text: str) -> None:
-    """Amber section label with a function-key style tag, e.g. [F1] AT A GLANCE."""
-    st.markdown(f'<div class="label"><span class="key">{key}</span>{text}</div>',
+    """Section label with Swiss numbering, e.g. 01 / FORECAST MAP."""
+    st.markdown(f'<div class="label"><span class="key">{key} /</span>{text}</div>',
                 unsafe_allow_html=True)
 
 
@@ -359,8 +364,8 @@ fc_text = f"FCST <b>{forecast['month']:%b %Y}</b>".upper() if forecast else ""
 st.markdown(
     f"""
     <div class="topbar">
-        <div class="wordmark">{LOGO_SVG}{APP_NAME}
-            <span class="sub">HSG · GROUP 05.01</span></div>
+        <div class="wordmark">{LOGO_SVG}<span class="wm">{WORDMARK}</span>
+            <span class="sub">UNIVERSITY OF ST.GALLEN · HS26</span></div>
         <div class="status">S&amp;P 500 · {summary['stocks']} STOCKS · {fc_text}
             <span class="dot"></span>{datetime.now():%d %b %Y %H:%M}</div>
     </div>
@@ -422,6 +427,7 @@ st.markdown(
         intuition. MonthlyEdge gives them a systematic, tested second opinion
         on any S&amp;P 500 stock, in seconds.</div>
       </div>
+      <div class="coords">47°25′ N · 9°22′ E · ST.GALLEN</div>
       <div class="term">
         <div class="head"><span>MONTHLYEDGE &lt;GO&gt;</span>
           <span class="live">● LIVE DB</span></div>
@@ -451,7 +457,7 @@ if FORECAST_PAGE.exists():
 # --- Forecast map: every stock at a glance (Requirements 2, 3) ---------------
 if forecast is not None:
     month_name = f"{forecast['month']:%B %Y}"
-    label("F1", f"Forecast map · {month_name} · average of the three models")
+    label("01", f"Forecast map · {month_name} · average of the three models")
     stocks = forecast["stocks"].sort_values("ticker").reset_index(drop=True)
     # Lay the stocks out alphabetically on a grid, 25 per row
     columns_per_row = 25
@@ -507,7 +513,7 @@ if forecast is not None:
 
 # --- Evidence: two charts side by side (Requirement 3) ----------------------
 if record is not None:
-    label("F2", "The evidence · test years 2020–2025, never seen in training")
+    label("02", "The evidence · test years 2020–2025, never seen in training")
     left, right = st.columns(2, gap="medium")
 
     with left.container(border=True, height="stretch"):
@@ -552,7 +558,7 @@ if record is not None:
                    "points per month.")
 
 # --- How it works: three steps (Requirements 1, 2, 5) -----------------------
-label("F3", "How it works")
+label("03", "How it works")
 steps = [
     ("01 / DATA", "Prices via API", "Daily prices of all S&amp;P 500 stocks "
      "since 2004, loaded through the yfinance API into our own SQLite database."),
@@ -569,7 +575,7 @@ for column, (num, title, text) in zip(st.columns(3), steps):
     )
 
 # --- Details on demand -------------------------------------------------------
-label("F4", "Good to know")
+label("04", "Good to know")
 with st.expander("What exactly does the forecast mean?"):
     st.markdown(
         """
