@@ -45,7 +45,6 @@ FORECAST_PAGE = Path(__file__).parent / "pages" / "1_Forecast.py"
 # House colours: HSG green on warm concrete greys. HSG_GREEN is primaryColor in
 # .streamlit/config.toml.
 HSG_GREEN = "#00802F"   # the university's green: buttons and the logo slash
-DEEP = "#0C3B25"        # dark green surface for the hero, like an annual report
 GREEN = "#5DB07E"       # muted green for positive numbers and lines on dark
 RED = "#D0584F"
 AMBER = "#E3A24A"       # kept for the terminal read-out only
@@ -224,11 +223,11 @@ st.markdown(
                         to {{ transform: translateX(-50%); }} }}
 
     /* Headline block */
-    .eyebrow {{ font-size: 0.85rem; color: rgba(236,238,236,0.65); }}
+    .eyebrow {{ font-size: 0.85rem; color: {MUTED}; }}
     .headline {{ font-family: 'Newsreader', Georgia, serif; font-size: 2.9rem;
                  font-weight: 500; color: {TEXT}; line-height: 1.1;
                  letter-spacing: -0.01em; margin: 0.5rem 0 0.9rem; }}
-    .headline .accent {{ color: #BFE3CB; font-style: italic; }}
+    .headline .accent {{ color: {GREEN}; font-style: italic; }}
     .lede {{ font-size: 1.02rem; color: {MUTED}; max-width: 780px;
              margin-bottom: 1.6rem; line-height: 1.6; }}
 
@@ -273,10 +272,9 @@ st.markdown(
                     font-size: 1.1rem; color: {TEXT}; margin: 0.3rem 0; }}
     .step .text {{ color: {MUTED}; font-size: 0.9rem; line-height: 1.55; }}
 
-    /* Hero: headline left, read-out right, on a solid dark-green surface */
+    /* Hero: just the headline and one sentence, directly on the page background */
     .hero {{ position: relative; display: flex; gap: 3rem; align-items: stretch;
-             padding: 3.2rem 2.8rem; margin-bottom: 1.4rem;
-             background: {DEEP}; }}
+             padding: 2.6rem 0 2rem; margin-bottom: 0.6rem; }}
     /* St. Gallen's coordinates, set vertically along the right edge */
     .coords {{ position: absolute; right: 0.9rem; top: 50%; z-index: 1;
                transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl;
@@ -290,7 +288,7 @@ st.markdown(
                  font-weight: 500; color: {TEXT}; line-height: 1; }}
     .fig .cap {{ color: {MUTED}; font-size: 0.9rem; margin-top: 0.5rem;
                  line-height: 1.45; max-width: 260px; }}
-    .hero .lede {{ margin-bottom: 0; color: rgba(236,238,236,0.72); max-width: 920px; }}
+    .hero .lede {{ margin-bottom: 0; color: {MUTED}; max-width: 920px; }}
     .hero .headline {{ font-size: 3rem; }}
     .term {{ flex: 1; position: relative; z-index: 1; background: rgba(0,0,0,0.28);
              padding: 1.1rem 1.2rem;
