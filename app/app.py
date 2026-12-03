@@ -33,8 +33,31 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.config import DB_PATH  # noqa: E402
 
-# App name chosen by the team; change it here only
+# =============================================================================
+# EDITABLE SETTINGS: texts, names and colours of the home page.
+# Change them here; nothing else in this file needs to be touched.
+# (Plain text; write "&amp;" for "&" inside the texts.)
+# =============================================================================
 APP_NAME = "MonthlyEdge"
+
+# Hero at the top of the page
+HERO_EYEBROW = "Quantitative research · S&amp;P 500"
+HERO_HEADLINE = "Stock forecasts that"
+HERO_HEADLINE_ACCENT = "show their own track record."   # shown in green italics
+HERO_SENTENCE = ("Three in-house models, one honest record. "
+                 "For asset managers without a research team.")
+
+# Section titles (numbered 01-04 on the page)
+SECTION_MAP = "Forecast map"          # the month is added automatically
+SECTION_RECORD = "Track record, 2020–2025"
+SECTION_METHOD = "Methodology"
+SECTION_NOTES = "Notes"
+
+# Footer credits
+TEAM = "Jakob · Raphael · Cornelius · Andri · Klara"
+COURSE = "Group 05.01 · Fundamentals and Methods of Computer Science"
+UNIVERSITY = "University of St.Gallen (HSG) · Autumn 2026"
+# =============================================================================
 
 # The forecast page reads the ticker from this session key, so a ticker
 # typed on the home page is already filled in there (agreed with Cornelius)
@@ -399,14 +422,13 @@ if record is not None:
 # --- Hero: what MonthlyEdge does and for whom (Requirement 1) ---------------
 # Kept deliberately quiet; detail builds up section by section further down.
 st.markdown(
-    """
+    f"""
     <div class="hero">
       <div class="hero-left">
-        <div class="eyebrow">Quantitative research · S&amp;P 500</div>
-        <div class="headline">Stock forecasts that
-        <span class="accent">show their own track record.</span></div>
-        <div class="lede">Three in-house models, one honest record. For asset
-        managers without a research team.</div>
+        <div class="eyebrow">{HERO_EYEBROW}</div>
+        <div class="headline">{HERO_HEADLINE}
+        <span class="accent">{HERO_HEADLINE_ACCENT}</span></div>
+        <div class="lede">{HERO_SENTENCE}</div>
       </div>
     </div>
     """,
@@ -447,7 +469,7 @@ st.markdown(
 # --- Forecast map: every stock at a glance (Requirements 2, 3) ---------------
 if forecast is not None:
     month_name = f"{forecast['month']:%B %Y}"
-    label("01", f"Forecast map, {month_name}")
+    label("01", f"{SECTION_MAP}, {month_name}")
     stocks = forecast["stocks"].sort_values("ticker").reset_index(drop=True)
     # Lay the stocks out alphabetically on a grid, 25 per row
     columns_per_row = 25
@@ -503,7 +525,7 @@ if forecast is not None:
 
 # --- Evidence: two charts side by side (Requirement 3) ----------------------
 if record is not None:
-    label("02", "Track record, 2020–2025")
+    label("02", SECTION_RECORD)
     left, right = st.columns(2, gap="medium")
 
     with left.container(border=True, height="stretch"):
@@ -548,7 +570,7 @@ if record is not None:
                    "points per month.")
 
 # --- Methodology: three steps (Requirements 1, 2, 5) ----------------------
-label("03", "Methodology")
+label("03", SECTION_METHOD)
 steps = [
     ("01 / DATA", "Market data", "Daily prices and volumes of all S&amp;P 500 "
      "stocks since 2004, loaded through the yfinance API into our own SQLite "
@@ -568,7 +590,7 @@ for column, (num, title, text) in zip(st.columns(3), steps):
     )
 
 # --- Details on demand -------------------------------------------------------
-label("04", "Notes")
+label("04", SECTION_NOTES)
 with st.expander("What exactly does the forecast mean?"):
     st.markdown(
         """
@@ -611,9 +633,7 @@ st.markdown(
         Three models trained in-house, tuned on 2017–2019 and tested on
         2020–2025. Data as of {summary['last']:%d %B %Y}.</div>
       <div class="fcol"><div class="fh">Built by</div>
-        Jakob · Raphael · Cornelius · Andri · Klara<br>
-        Group 05.01 · Fundamentals and Methods of Computer Science<br>
-        University of St.Gallen (HSG) · Autumn 2026</div>
+        {TEAM}<br>{COURSE}<br>{UNIVERSITY}</div>
       <div class="fcol"><div class="fh">Disclaimer</div>
         For research and educational purposes only, not investment advice.
         Past forecast accuracy does not guarantee future results.</div>
