@@ -1,45 +1,106 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" font-family="Space Grotesk, IBM Plex Sans, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900">
   <!-- Logo options for MonthlyEdge. The team picks one; the app then uses it. -->
-  <rect width="1200" height="420" fill="#0A0E0C"/>
-  <g font-family="IBM Plex Mono, monospace" font-size="13" fill="#F2A93B" letter-spacing="2">
-    <text x="60" y="60">OPTION A · RISING BARS</text>
-    <text x="440" y="60">OPTION B · EDGE MONOGRAM</text>
-    <text x="820" y="60">OPTION C · TERMINAL CARET</text>
+  <defs>
+    <linearGradient id="g" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#0E8F4E"/><stop offset="1" stop-color="#2EE08A"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <style>
+      .tag { font: 500 13px 'IBM Plex Mono', monospace; fill: #F2A93B; letter-spacing: 2px; }
+      .word { font: 700 30px 'Space Grotesk', 'Helvetica Neue', sans-serif; fill: #E6EDE9; }
+      .sub { font: 400 11px 'IBM Plex Mono', monospace; fill: #7D8B84; letter-spacing: 1.6px; }
+      .card { fill: #111815; stroke: #1F2B25; }
+    </style>
+  </defs>
+  <rect width="1500" height="900" fill="#0A0E0C"/>
+
+  <!-- 1 BLADE: a tile cut diagonally; the green corner is "the edge" -->
+  <g transform="translate(50,50)">
+    <text class="tag" x="0" y="0">01 · BLADE</text>
+    <rect class="card" x="0.5" y="20.5" width="439" height="339" rx="10"/>
+    <g transform="translate(50,130)">
+      <path d="M0 0 H70 L0 70 Z" fill="#1A2420" stroke="#2A3A32"/>
+      <path d="M80 10 V80 H10 Z" fill="url(#g)" filter="url(#glow)"/>
+    </g>
+    <text class="word" x="170" y="178">MonthlyEdge</text>
+    <text class="sub" x="170" y="204">ML FORECASTS · S&amp;P 500</text>
   </g>
 
-  <!-- A: three rising bars, the last one green -->
-  <g transform="translate(60,100)">
-    <rect x="0.5" y="0.5" width="319" height="219" rx="8" fill="#111815" stroke="#1F2B25"/>
-    <g transform="translate(40,70)">
-      <rect x="0.5" y="0.5" width="79" height="79" rx="14" fill="#0A0E0C" stroke="#1F2B25"/>
-      <rect x="18" y="44" width="11" height="18" rx="2" fill="#7D8B84"/>
-      <rect x="34.5" y="32" width="11" height="30" rx="2" fill="#7D8B84"/>
-      <rect x="51" y="17" width="11" height="45" rx="2" fill="#1FC16B"/>
+  <!-- 2 CALENDAR: a month as a grid, brightening to a green last cell -->
+  <g transform="translate(530,50)">
+    <text class="tag" x="0" y="0">02 · CALENDAR STEP</text>
+    <rect class="card" x="0.5" y="20.5" width="439" height="339" rx="10"/>
+    <g transform="translate(50,130)">
+      <rect x="0" y="56" width="20" height="20" rx="3" fill="#1F2B25"/>
+      <rect x="28" y="56" width="20" height="20" rx="3" fill="#24352C"/>
+      <rect x="56" y="56" width="20" height="20" rx="3" fill="#2A4636"/>
+      <rect x="0" y="28" width="20" height="20" rx="3" fill="#24352C"/>
+      <rect x="28" y="28" width="20" height="20" rx="3" fill="#2A4636"/>
+      <rect x="56" y="28" width="20" height="20" rx="3" fill="#2F6A47"/>
+      <rect x="0" y="0" width="20" height="20" rx="3" fill="#2A4636"/>
+      <rect x="28" y="0" width="20" height="20" rx="3" fill="#2F6A47"/>
+      <rect x="56" y="0" width="20" height="20" rx="3" fill="url(#g)" filter="url(#glow)"/>
     </g>
-    <text x="140" y="118" font-size="28" font-weight="700" fill="#E6EDE9">MonthlyEdge</text>
-    <text x="140" y="146" font-family="IBM Plex Mono, monospace" font-size="11" fill="#7D8B84" letter-spacing="1.5">HSG · GROUP 05.01</text>
+    <text class="word" x="170" y="178">MonthlyEdge</text>
+    <text class="sub" x="170" y="204">ONE MONTH · ONE EDGE</text>
   </g>
 
-  <!-- B: "ME" monogram, green corner cut = the edge -->
-  <g transform="translate(440,100)">
-    <rect x="0.5" y="0.5" width="319" height="219" rx="8" fill="#111815" stroke="#1F2B25"/>
-    <g transform="translate(40,70)">
-      <path d="M0 0 H60 L80 20 V80 H0 Z" fill="#1FC16B"/>
-      <text x="40" y="54" text-anchor="middle" font-size="30" font-weight="700" fill="#0A0E0C">ME</text>
+  <!-- 3 M-CHART: the letter M drawn as a price line that breaks out upward -->
+  <g transform="translate(1010,50)">
+    <text class="tag" x="0" y="0">03 · BREAKOUT M</text>
+    <rect class="card" x="0.5" y="20.5" width="439" height="339" rx="10"/>
+    <g transform="translate(46,128)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="0,76 0,8 26,44 52,8 52,40" stroke="#7D8B84" stroke-width="9"/>
+      <polyline points="52,40 82,0" stroke="url(#g)" stroke-width="9" filter="url(#glow)"/>
+      <polyline points="66,0 82,0 82,16" stroke="url(#g)" stroke-width="9"/>
     </g>
-    <text x="140" y="118" font-size="28" font-weight="700" fill="#E6EDE9">Monthly<tspan fill="#1FC16B">Edge</tspan></text>
-    <text x="140" y="146" font-family="IBM Plex Mono, monospace" font-size="11" fill="#7D8B84" letter-spacing="1.5">ML FORECASTS · S&amp;P 500</text>
+    <text class="word" x="170" y="178">MonthlyEdge</text>
+    <text class="sub" x="170" y="204">BREAK OUT OF THE AVERAGE</text>
   </g>
 
-  <!-- C: terminal-style bracket with an up caret -->
-  <g transform="translate(820,100)">
-    <rect x="0.5" y="0.5" width="319" height="219" rx="8" fill="#111815" stroke="#1F2B25"/>
-    <g transform="translate(40,70)" font-family="IBM Plex Mono, monospace" font-weight="600">
-      <text x="0" y="56" font-size="44" fill="#7D8B84">[</text>
-      <path d="M30 52 L40 30 L50 52 Z" fill="#1FC16B"/>
-      <text x="56" y="56" font-size="44" fill="#7D8B84">]</text>
+  <!-- 4 CHEVRON: an upward chevron with a green leading edge -->
+  <g transform="translate(50,470)">
+    <text class="tag" x="0" y="0">04 · LEADING EDGE</text>
+    <rect class="card" x="0.5" y="20.5" width="439" height="339" rx="10"/>
+    <g transform="translate(50,128)">
+      <path d="M0 70 L40 10 L80 70 L62 70 L40 37 L18 70 Z" fill="#2A3A32"/>
+      <path d="M40 10 L80 70 L62 70 L40 37 Z" fill="url(#g)" filter="url(#glow)"/>
+      <rect x="0" y="78" width="80" height="4" rx="2" fill="#1F2B25"/>
     </g>
-    <text x="140" y="118" font-family="IBM Plex Mono, monospace" font-size="24" font-weight="600" fill="#E6EDE9">MONTHLY<tspan fill="#1FC16B">EDGE</tspan></text>
-    <text x="140" y="146" font-family="IBM Plex Mono, monospace" font-size="11" fill="#7D8B84" letter-spacing="1.5">&lt;GO&gt; FOR FORECAST</text>
+    <text class="word" x="170" y="178">MONTHLY<tspan fill="#1FC16B">EDGE</tspan></text>
+    <text class="sub" x="170" y="204">HSG · GROUP 05.01</text>
+  </g>
+
+  <!-- 5 CANDLES: two candlesticks forming an M, the right one green -->
+  <g transform="translate(530,470)">
+    <text class="tag" x="0" y="0">05 · CANDLE M</text>
+    <rect class="card" x="0.5" y="20.5" width="439" height="339" rx="10"/>
+    <g transform="translate(56,124)">
+      <rect x="9" y="4" width="3" height="84" fill="#7D8B84"/>
+      <rect x="0" y="18" width="21" height="54" rx="2" fill="#7D8B84"/>
+      <path d="M21 26 L34 56 L47 18" fill="none" stroke="#4A5A52" stroke-width="3"/>
+      <rect x="56" y="0" width="3" height="84" fill="#1FC16B"/>
+      <rect x="47" y="10" width="21" height="58" rx="2" fill="url(#g)" filter="url(#glow)"/>
+    </g>
+    <text class="word" x="170" y="178">MonthlyEdge</text>
+    <text class="sub" x="170" y="204">MARKET-NATIVE MARK</text>
+  </g>
+
+  <!-- 6 SIGNAL: a gauge arc, the green segment = the edge over 50/50 -->
+  <g transform="translate(1010,470)">
+    <text class="tag" x="0" y="0">06 · SIGNAL GAUGE</text>
+    <rect class="card" x="0.5" y="20.5" width="439" height="339" rx="10"/>
+    <g transform="translate(90,170)" fill="none" stroke-linecap="round">
+      <path d="M-38 22 A44 44 0 1 1 38 22" stroke="#1F2B25" stroke-width="10"/>
+      <path d="M-38 22 A44 44 0 0 1 0 -44" stroke="#4A5A52" stroke-width="10"/>
+      <path d="M0 -44 A44 44 0 0 1 30 -32" stroke="url(#g)" stroke-width="10" filter="url(#glow)"/>
+      <circle cx="0" cy="0" r="6" fill="#1FC16B" stroke="none"/>
+      <line x1="0" y1="0" x2="22" y2="-30" stroke="#E6EDE9" stroke-width="3"/>
+    </g>
+    <text class="word" x="170" y="178">MonthlyEdge</text>
+    <text class="sub" x="170" y="204">JUST PAST FIFTY-FIFTY</text>
   </g>
 </svg>

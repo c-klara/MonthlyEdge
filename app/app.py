@@ -165,8 +165,12 @@ def latest_forecast() -> dict | None:
     known = [t for t in TAPE_TICKERS if t in average.index]
     others = [t for t in average.index if t not in known]
     tape = average.loc[(known + others)[:24]]
+    # Per stock: average forecast and how many models share its direction
+    same_sign = wide.gt(0).sum(axis=1).where(average > 0, wide.lt(0).sum(axis=1))
+    stocks = pd.DataFrame({"forecast": average, "votes": same_sign,
+                           "models": wide.shape[1]}).rename_axis("ticker")
     return {"month": pd.Timestamp(fc["month"].max()), "agree": agree,
-            "tape": tape}
+            "tape": tape, "stocks": stocks.reset_index()}
 
 
 # --- Look and feel -----------------------------------------------------------
@@ -265,6 +269,46 @@ st.markdown(
                     font-size: 1.1rem; color: {TEXT}; margin: 0.3rem 0; }}
     .step .text {{ color: {MUTED}; font-size: 0.9rem; line-height: 1.55; }}
 
+    /* Hero: headline left, terminal read-out right, over a glowing grid */
+    .hero {{ position: relative; overflow: hidden; display: flex; gap: 2.5rem;
+             align-items: stretch; border: 1px solid {LINE}; border-radius: 6px;
+             padding: 2.4rem 2.2rem; margin-bottom: 1.4rem;
+             background:
+               radial-gradient(ellipse at 85% 0%, rgba(31,193,107,0.22), transparent 55%),
+               linear-gradient({LINE} 1px, transparent 1px) 0 0 / 100% 34px,
+               linear-gradient(90deg, {LINE} 1px, transparent 1px) 0 0 / 34px 100%,
+               #0C1210; }}
+    .hero::after {{ content: ""; position: absolute; inset: 0;
+                    background: linear-gradient(90deg, transparent, rgba(31,193,107,0.10), transparent);
+                    width: 40%; animation: sweep 6s ease-in-out infinite; }}
+    @keyframes sweep {{ 0% {{ transform: translateX(-120%); }}
+                        100% {{ transform: translateX(320%); }} }}
+    .hero-left {{ flex: 1.6; position: relative; z-index: 1; }}
+    .hero .lede {{ margin-bottom: 0; }}
+    .hero .headline {{ font-size: 2.45rem; }}
+    .term {{ flex: 1; position: relative; z-index: 1; background: rgba(10,14,12,0.85);
+             border: 1px solid {LINE}; border-radius: 4px; padding: 1rem 1.1rem;
+             font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; }}
+    .term .head {{ color: {AMBER}; letter-spacing: 0.1em; margin-bottom: 0.6rem;
+                   display: flex; justify-content: space-between; }}
+    .term .head .live {{ color: {GREEN}; animation: blink 1.6s step-end infinite; }}
+    @keyframes blink {{ 50% {{ opacity: 0.25; }} }}
+    .term .row {{ display: flex; align-items: baseline; gap: 0.5rem;
+                  padding: 0.32rem 0; color: {MUTED}; }}
+    .term .row .fill {{ flex: 1; border-bottom: 1px dotted {LINE}; }}
+    .term .row b {{ color: {TEXT}; font-weight: 500; }}
+    .term .row b.g {{ color: {GREEN}; }}
+
+    /* Highest / lowest forecasts list */
+    .movers {{ font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; }}
+    .movers .h {{ color: {MUTED}; letter-spacing: 0.1em; font-size: 0.7rem;
+                  margin: 0.2rem 0 0.4rem; }}
+    .movers .r {{ display: flex; justify-content: space-between;
+                  padding: 0.34rem 0; border-bottom: 1px solid {LINE}; color: {TEXT}; }}
+    .movers .up {{ color: {GREEN}; }}
+    .movers .down {{ color: {RED}; }}
+    .movers .v {{ color: {MUTED}; font-size: 0.7rem; margin-left: 0.6rem; }}
+
     .footer {{ border-top: 1px solid {LINE}; margin-top: 3rem; padding-top: 1rem;
                font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem;
                color: {MUTED}; line-height: 1.7; }}
@@ -339,16 +383,51 @@ if forecast is not None:
 else:
     st.markdown('<div style="margin-bottom:2.4rem"></div>', unsafe_allow_html=True)
 
-# --- Headline: the question and the use case (Requirement 1) ---------------
+# --- Key results used in the hero read-out --------------------------------
+if record is not None:
+    averages = record.groupby("model")["hit_rate"].mean()
+    best = averages.idxmax()
+    groups = forecast_groups(best)
+    spread = groups["actual"].iloc[-1] - groups["actual"].iloc[0]
+
+
+def term_row(key: str, value: str, green: bool = False) -> str:
+    """One line of the terminal read-out: key, dotted leader, value."""
+    css = ' class="g"' if green else ""
+    return (f'<div class="row">{key}<span class="fill"></span>'
+            f'<b{css}>{value}</b></div>')
+
+
+rows = [term_row("UNIVERSE", f"{summary['stocks']} S&amp;P 500 STOCKS"),
+        term_row("PRICE HISTORY", f"{summary['first'].year}–{summary['last'].year}")]
+if forecast is not None:
+    rows.append(term_row("FORECAST FOR", f"{forecast['month']:%b %Y}".upper(), True))
+if record is not None:
+    rows += [term_row("MODELS TESTED", f"{record['model'].nunique()} · IN-HOUSE"),
+             term_row("DIRECTION CORRECT", f"{averages.max():.1f}% VS 50.0%", True),
+             term_row("TOP VS BOTTOM 10%", f"{spread:+.2f} PP / MONTH")]
+if forecast is not None:
+    rows.append(term_row("MODELS AGREE", f"{forecast['agree']:.0f}% OF STOCKS"))
+
+# --- Hero: the question, the use case and the live read-out (Requirements 1, 2)
 st.markdown(
-    """
-    <div class="eyebrow">Machine-learning forecasts · S&amp;P 500</div>
-    <div class="headline">Will this stock beat the market<br>
-    <span class="accent">next month?</span></div>
-    <div class="lede">Large asset managers have research teams for this
-    question; smaller asset managers and family offices decide on intuition.
-    MonthlyEdge gives them a systematic, tested second opinion on any
-    S&amp;P 500 stock, in seconds.</div>
+    f"""
+    <div class="hero">
+      <div class="hero-left">
+        <div class="eyebrow">Machine-learning forecasts · S&amp;P 500</div>
+        <div class="headline">Will this stock beat the market
+        <span class="accent">next month?</span></div>
+        <div class="lede">Large asset managers have research teams for this
+        question; smaller asset managers and family offices decide on
+        intuition. MonthlyEdge gives them a systematic, tested second opinion
+        on any S&amp;P 500 stock, in seconds.</div>
+      </div>
+      <div class="term">
+        <div class="head"><span>MONTHLYEDGE &lt;GO&gt;</span>
+          <span class="live">● LIVE DB</span></div>
+        {"".join(rows)}
+      </div>
+    </div>
     """,
     unsafe_allow_html=True,
 )
@@ -369,29 +448,62 @@ if FORECAST_PAGE.exists():
         else:
             st.warning("Please enter a ticker first.")
 
-# --- Key figures, read live from the database (Requirement 2) ---------------
-label("F1", "At a glance")
-cards = st.columns(4)
-cards[0].metric("Stocks covered", f"{summary['stocks']}",
-                help="S&P 500 members with price data in our database.")
-cards[1].metric("Price history", f"{summary['first'].year}–{summary['last'].year}",
-                help="Daily closing prices and volumes from Yahoo Finance.")
-if record is not None:
-    averages = record.groupby("model")["hit_rate"].mean()
-    best = averages.idxmax()
-    cards[2].metric("Direction correct", f"{averages.max():.1f}%",
-                    help=f"Best model ({best}), averaged over the test years "
-                         "2020–2025. A coin flip would score 50%.")
-else:
-    cards[2].metric("Direction correct", "–",
-                    help="Appears once the models have been tested.")
+# --- Forecast map: every stock at a glance (Requirements 2, 3) ---------------
 if forecast is not None:
-    cards[3].metric("Models agree", f"{forecast['agree']:.0f}%",
-                    help="Share of stocks for which all three models forecast "
-                         f"the same direction for {forecast['month']:%B %Y}.")
-else:
-    cards[3].metric("Latest price data", f"{summary['last']:%b %Y}",
-                    help="Most recent trading day in the database.")
+    month_name = f"{forecast['month']:%B %Y}"
+    label("F1", f"Forecast map · {month_name} · average of the three models")
+    stocks = forecast["stocks"].sort_values("ticker").reset_index(drop=True)
+    # Lay the stocks out alphabetically on a grid, 25 per row
+    columns_per_row = 25
+    stocks["col"] = stocks.index % columns_per_row
+    stocks["row"] = stocks.index // columns_per_row
+    stocks["pct"] = stocks["forecast"]
+    limit = stocks["pct"].abs().quantile(0.95)
+    n_rows = int(stocks["row"].max()) + 1
+
+    map_col, list_col = st.columns([3, 1.15], gap="medium")
+    with map_col.container(border=True, height="stretch"):
+        panel_title("All stocks", "green = expected to beat the average stock")
+        base = alt.Chart(stocks).encode(
+            x=alt.X("col:O", axis=None), y=alt.Y("row:O", axis=None))
+        tiles = base.mark_rect(cornerRadius=2, stroke="#0A0E0C",
+                               strokeWidth=2).encode(
+            color=alt.Color("pct:Q", legend=None,
+                            scale=alt.Scale(domain=[-limit, 0, limit],
+                                            range=[RED, "#16201B", GREEN],
+                                            interpolate="rgb", clamp=True)),
+            tooltip=[alt.Tooltip("ticker:N", title="Stock"),
+                     alt.Tooltip("pct:Q", title="Forecast vs. average (%)",
+                                 format="+.2f"),
+                     alt.Tooltip("votes:Q", title="Models agreeing")],
+        )
+        names = base.mark_text(font="IBM Plex Mono, monospace", fontSize=7,
+                               color=TEXT).encode(text="ticker:N")
+        st.altair_chart(style_chart((tiles + names).properties(height=n_rows * 24)),
+                        width="stretch")
+        st.caption("Hover over a tile for the exact forecast. Each tile is one "
+                   "stock, sorted alphabetically.")
+
+    with list_col.container(border=True, height="stretch"):
+        panel_title("Extremes", "this month")
+
+        def mover_rows(frame: pd.DataFrame) -> str:
+            """HTML lines for the list: ticker, forecast, model votes."""
+            return "".join(
+                f'<div class="r"><span>{r.ticker}</span><span>'
+                f'<span class="{"up" if r.pct > 0 else "down"}">{r.pct:+.2f}%</span>'
+                f'<span class="v">{r.votes}/{r.models}</span></span></div>'
+                for r in frame.itertuples())
+
+        top = stocks.nlargest(6, "pct")
+        bottom = stocks.nsmallest(6, "pct")
+        st.markdown(
+            f'<div class="movers"><div class="h">▲ HIGHEST FORECAST</div>'
+            f'{mover_rows(top)}<div class="h" style="margin-top:1rem">▼ LOWEST '
+            f'FORECAST</div>{mover_rows(bottom)}</div>',
+            unsafe_allow_html=True)
+        st.caption("x/3 = how many models agree on the direction. "
+                   "A forecast, not a recommendation.")
 
 # --- Evidence: two charts side by side (Requirement 3) ----------------------
 if record is not None:
@@ -420,7 +532,6 @@ if record is not None:
 
     with right.container(border=True, height="stretch"):
         panel_title("Forecast groups", f"{best}, real return vs. average, %")
-        groups = forecast_groups(best)
         bars = alt.Chart(groups).mark_bar(cornerRadiusEnd=2).encode(
             x=alt.X("group:O", title="Group 1 = lowest forecast · 10 = highest",
                     axis=alt.Axis(labelAngle=0)),
@@ -436,7 +547,6 @@ if record is not None:
             color=MUTED).encode(y="y:Q")
         st.altair_chart(style_chart((bars + zero).properties(height=290)),
                         width="stretch")
-        spread = groups["actual"].iloc[-1] - groups["actual"].iloc[0]
         st.caption("Each month, stocks split into ten groups by forecast. "
                    f"Top group vs. bottom group: {spread:+.2f} percentage "
                    "points per month.")
