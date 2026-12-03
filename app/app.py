@@ -403,12 +403,10 @@ st.markdown(
     <div class="hero">
       <div class="hero-left">
         <div class="eyebrow">Quantitative research · S&amp;P 500</div>
-        <div class="headline">Monthly forecasts for every S&amp;P 500 stock,
-        <span class="accent">tested before they are trusted.</span></div>
-        <div class="lede">Three models we trained ourselves estimate how each stock
-        will perform against the average S&amp;P 500 stock next month, with
-        their full out-of-sample record alongside. Built for asset managers
-        and family offices without a quantitative research team.</div>
+        <div class="headline">Stock forecasts that
+        <span class="accent">show their own track record.</span></div>
+        <div class="lede">Three in-house models, one honest record. For asset
+        managers without a research team.</div>
       </div>
     </div>
     """,
