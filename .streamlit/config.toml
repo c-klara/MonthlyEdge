@@ -2,12 +2,12 @@
 # Streamlit reads this file when the app is started from the project root.
 
 [theme]
-# Deep navy as the accent colour: buttons, links, selected widgets
-primaryColor = "#1F3A5F"
+# HSG green as the accent colour: buttons, links, selected widgets
+primaryColor = "#00802F"
 backgroundColor = "#FFFFFF"
-# Light blue-grey for the sidebar, input fields and bordered boxes
-secondaryBackgroundColor = "#F2F5F9"
-textColor = "#1B2430"
+# Very light grey-green for the sidebar and input fields
+secondaryBackgroundColor = "#F4F7F5"
+textColor = "#1A1F1C"
 font = "sans serif"
 
 [client]

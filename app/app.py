@@ -1,16 +1,20 @@
 """
 Home page of the Streamlit app (owner: Klara).
 
-States the problem the app solves (Requirement 1), shows live key facts
-from our database (Requirement 2), gives a first look at the models'
-track record (Requirement 3), and lets the user jump straight to a
-forecast (Requirement 4). The other pages live in app/pages/ and appear
-automatically in the sidebar:
+Designed as a compact research dashboard: the question first, the key
+figures as cards, then the evidence as two charts side by side.
+
+- Requirement 1: the problem and use case (headline and "How it works")
+- Requirement 2: every figure is read live from our SQLite database
+- Requirement 3: track record and forecast-group charts
+- Requirement 4: ticker search that jumps to the forecast page
+
+The other pages live in app/pages/ and appear automatically in the sidebar:
 - 1_Forecast.py       (Cornelius): live forecast for one stock
 - 2_Model_quality.py  (Andri):     how reliable each model is
 
-The app's colours and the hidden developer menu are set for all pages
-in .streamlit/config.toml.
+Colours (HSG green accent) and the hidden developer menu are set for all
+pages in .streamlit/config.toml.
 
 Run from the project root:  streamlit run app/app.py
 """
@@ -36,6 +40,14 @@ APP_NAME = "MonthlyEdge"
 TICKER_KEY = "ticker"
 FORECAST_PAGE = Path(__file__).parent / "pages" / "1_Forecast.py"
 
+# House colours: HSG green for "good", a muted red for "bad", greys for the
+# rest. The same green is primaryColor in .streamlit/config.toml.
+GREEN = "#00802F"
+RED = "#B5523B"
+INK = "#1A1F1C"
+MUTED = "#6B7A72"
+GRID = "#E6EBE8"
+MODEL_COLOURS = [GREEN, INK, "#9DB3A6"]
 
 st.set_page_config(page_title=APP_NAME, page_icon=":material/trending_up:",
                    layout="wide")
@@ -76,9 +88,9 @@ def database_summary() -> dict:
 def track_record() -> pd.DataFrame | None:
     """
     Direction hit rate per test year and model, from the `predictions`
-    table written by src/train.py: how often the forecast had the right
-    sign (stock beats / trails the average stock). Returns None until the
-    models have been tested.
+    table written by src/compare_models.py: how often the forecast had the
+    right sign (stock beats / trails the average stock). Returns None until
+    the models have been tested.
     """
     if not table_exists("predictions"):
         return None
@@ -114,79 +126,156 @@ def forecast_groups(model: str) -> pd.DataFrame:
     return groups
 
 
-# --- Styling: navy banner and card-style key figures -----------------------
-# Streamlit has no built-in banner, so a little CSS is added here. Colours
-# match the theme in .streamlit/config.toml.
-st.markdown(
+@st.cache_data
+def latest_forecast() -> dict | None:
     """
+    Facts about the newest forecast in the `forecast` table (written by
+    `python -m src.compare_models forecast`): the month it is for, and for
+    how many stocks all three models agree on the direction.
+    """
+    if not table_exists("forecast"):
+        return None
+    fc = query("SELECT month, ticker, model, prediction FROM forecast")
+    wide = fc.pivot_table(index="ticker", columns="model", values="prediction")
+    # Agreement = every model's forecast has the same sign for this stock
+    agree = ((wide > 0).all(axis=1) | (wide < 0).all(axis=1)).mean() * 100
+    return {"month": pd.Timestamp(fc["month"].max()), "agree": agree}
+
+
+# --- Look and feel -----------------------------------------------------------
+# Streamlit has no built-in header bar or card styles, so a little CSS is
+# added here. Inter is a clean, widely used font for data products.
+st.markdown(
+    f"""
     <style>
-    .hero {
-        background: linear-gradient(135deg, #1F3A5F 0%, #2E5A8C 100%);
-        border-radius: 16px;
-        padding: 2.6rem 2.4rem 2.2rem;
-        margin-bottom: 1.5rem;
-        color: #FFFFFF;
-    }
-    .hero .eyebrow {
-        font-size: 0.8rem;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        opacity: 0.75;
-        margin-bottom: 0.4rem;
-    }
-    .hero h1 {
-        color: #FFFFFF;
-        font-size: 3rem;
-        font-weight: 700;
-        padding: 0;
-        margin: 0 0 0.6rem;
-    }
-    .hero .question {
-        font-size: 1.45rem;
-        font-weight: 600;
-        margin-bottom: 0.4rem;
-    }
-    .hero .promise {
-        font-size: 1.05rem;
-        opacity: 0.85;
-        margin: 0;
-    }
-    /* Key figures as cards instead of loose numbers */
-    div[data-testid="stMetric"] {
-        background: #F2F5F9;
-        border: 1px solid #E1E7EF;
-        border-radius: 12px;
-        padding: 1rem 1.2rem;
-    }
-    div[data-testid="stMetricValue"] {
-        font-size: 1.7rem;
-    }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    html, body, .stMarkdown, h1, h2, h3, h4, p {{
+        font-family: 'Inter', sans-serif;
+    }}
+    .block-container {{ padding-top: 3.5rem; max-width: 1200px; }}
+
+    /* Top bar: wordmark left, data status right */
+    .topbar {{
+        display: flex; justify-content: space-between; align-items: center;
+        padding-bottom: 0.9rem; margin-bottom: 2rem;
+        border-bottom: 1px solid {GRID};
+    }}
+    .wordmark {{ display: flex; align-items: center; gap: 0.6rem;
+                 font-weight: 700; font-size: 1.15rem; color: {INK}; }}
+    .wordmark .mark {{ width: 14px; height: 14px; background: {GREEN};
+                       border-radius: 3px; }}
+    .wordmark .sub {{ font-weight: 400; color: {MUTED}; font-size: 0.85rem; }}
+    .status {{ font-size: 0.8rem; color: {MUTED}; }}
+    .status .dot {{ display: inline-block; width: 7px; height: 7px;
+                    border-radius: 50%; background: {GREEN};
+                    margin-right: 0.4rem; }}
+
+    /* Headline block */
+    .eyebrow {{ font-size: 0.75rem; letter-spacing: 0.14em;
+                text-transform: uppercase; color: {GREEN}; font-weight: 600; }}
+    .headline {{ font-size: 2.6rem; font-weight: 700; color: {INK};
+                 line-height: 1.15; margin: 0.4rem 0 0.8rem; }}
+    .lede {{ font-size: 1.05rem; color: {MUTED}; max-width: 760px;
+             margin-bottom: 1.6rem; }}
+
+    /* Section labels in small caps, like a research terminal */
+    .label {{ font-size: 0.75rem; letter-spacing: 0.12em;
+              text-transform: uppercase; color: {MUTED}; font-weight: 600;
+              margin: 2.2rem 0 0.8rem; }}
+
+    /* Key figures as cards */
+    div[data-testid="stMetric"] {{
+        background: #FFFFFF; border: 1px solid {GRID};
+        border-left: 3px solid {GREEN}; border-radius: 8px;
+        padding: 0.9rem 1.1rem;
+    }}
+    div[data-testid="stMetricLabel"] p {{
+        font-size: 0.75rem; text-transform: uppercase;
+        letter-spacing: 0.08em; color: {MUTED};
+    }}
+    div[data-testid="stMetricValue"] {{ font-size: 1.6rem; font-weight: 600;
+                                       font-variant-numeric: tabular-nums; }}
+
+    /* Step cards */
+    .step {{ border: 1px solid {GRID}; border-radius: 8px; padding: 1.1rem;
+             height: 100%; }}
+    .step .num {{ color: {GREEN}; font-weight: 700; font-size: 0.8rem;
+                  letter-spacing: 0.1em; }}
+    .step .title {{ font-weight: 600; font-size: 1.05rem; color: {INK};
+                    margin: 0.3rem 0; }}
+    .step .text {{ color: {MUTED}; font-size: 0.92rem; }}
+
+    .footer {{ border-top: 1px solid {GRID}; margin-top: 3rem;
+               padding-top: 1rem; font-size: 0.78rem; color: {MUTED}; }}
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-# --- Hero: name, question and the one-sentence promise ----------------------
+
+def label(text: str) -> None:
+    """Small upper-case section label, used instead of large headings."""
+    st.markdown(f'<div class="label">{text}</div>', unsafe_allow_html=True)
+
+
+def style_chart(chart: alt.Chart) -> alt.Chart:
+    """Apply the house style to an Altair chart: quiet axes, light grid."""
+    return (chart
+            .configure_view(strokeWidth=0)
+            .configure_axis(domain=False, gridColor=GRID, tickColor=GRID,
+                            labelColor=MUTED, titleColor=MUTED,
+                            labelFont="Inter", titleFont="Inter",
+                            titleFontWeight=500)
+            .configure_legend(labelColor=INK, titleColor=MUTED,
+                              labelFont="Inter", titleFont="Inter",
+                              orient="bottom", direction="horizontal",
+                              columns=3, labelFontSize=11, labelLimit=0,
+                              symbolSize=50))
+
+
+# --- Database check ----------------------------------------------------------
+if not DB_PATH.exists():
+    st.info("Database not found. Run `python -m src.fetch_data` first.")
+    st.stop()
+
+summary = database_summary()
+record = track_record()
+forecast = latest_forecast()
+
+# --- Top bar: wordmark and data status -------------------------------------
+status = (f"Forecast for {forecast['month']:%B %Y}" if forecast
+          else f"Prices up to {summary['last']:%d %b %Y}")
 st.markdown(
     f"""
-    <div class="hero">
-        <div class="eyebrow">Machine-learning forecasts · S&amp;P 500</div>
-        <h1>{APP_NAME}</h1>
-        <div class="question">Will this stock beat the market next month?</div>
-        <p class="promise">Forecasts from models we trained ourselves, with an
-        honest record of how often they were right.</p>
+    <div class="topbar">
+        <div class="wordmark"><div class="mark"></div>{APP_NAME}
+            <span class="sub">· University of St. Gallen</span></div>
+        <div class="status"><span class="dot"></span>{status}</div>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-# --- Quick start: type a ticker, jump to the forecast (Requirement 4) ------
+# --- Headline: the question and the use case (Requirement 1) ---------------
+st.markdown(
+    """
+    <div class="eyebrow">Machine-learning forecasts · S&amp;P 500</div>
+    <div class="headline">Will this stock beat the market next month?</div>
+    <div class="lede">Large asset managers have research teams for this
+    question; smaller asset managers and family offices decide on intuition.
+    MonthlyEdge gives them a systematic, tested second opinion on any
+    S&amp;P 500 stock, in seconds.</div>
+    """,
+    unsafe_allow_html=True,
+)
+
+# --- Ticker search (Requirement 4) -------------------------------------------
 # Shown only once the forecast page exists, so the button never breaks
 if FORECAST_PAGE.exists():
     with st.form("quick_start", border=False):
-        left, right = st.columns([4, 1], vertical_alignment="bottom")
-        ticker = left.text_input("Enter an S&P 500 ticker",
-                                 placeholder="e.g. AAPL, MSFT, NVDA")
+        left, right, _ = st.columns([3, 1, 2], vertical_alignment="bottom")
+        ticker = left.text_input("Ticker", placeholder="e.g. AAPL, MSFT, NVDA",
+                                 label_visibility="collapsed")
         submitted = right.form_submit_button(
             "Get forecast", type="primary", width="stretch")
     if submitted:
@@ -196,114 +285,98 @@ if FORECAST_PAGE.exists():
         else:
             st.warning("Please enter a ticker first.")
 
-# --- Problem and use case (Requirement 1) ----------------------------------
-st.header("Why MonthlyEdge")
-st.markdown(
-    """
-    Large asset managers employ quantitative research teams that test
-    systematically whether a stock is likely to outperform. Smaller asset
-    managers and family offices usually decide with spreadsheets and
-    intuition instead. **MonthlyEdge closes that gap:** a systematic,
-    tested second opinion on any S&P 500 stock, in seconds.
-    """
-)
-
-# --- How it works: three steps at a glance (Requirements 1, 2, 5) ----------
-st.header("How it works")
-step1, step2, step3 = st.columns(3)
-with step1.container(border=True, height="stretch"):
-    st.markdown("#### :material/database: 1 · Data")
-    st.markdown("Daily prices of all S&P 500 stocks since 2004, loaded through "
-                "the yfinance API and stored in our own SQLite database.")
-with step2.container(border=True, height="stretch"):
-    st.markdown("#### :material/model_training: 2 · Models")
-    st.markdown("Three indicators per stock and month feed models we trained "
-                "ourselves, each tested on years it never saw.")
-with step3.container(border=True, height="stretch"):
-    st.markdown("#### :material/insights: 3 · Forecast")
-    st.markdown("For the stock you choose: will it beat the average S&P 500 "
-                "stock next month, and by how much?")
-
-# --- Key facts, read live from the database (Requirement 2) ---------------
-if not DB_PATH.exists():
-    st.info("Database not found. Run `python -m src.fetch_data` first.")
-    st.stop()
-
-summary = database_summary()
-record = track_record()
-
-st.header("At a glance")
-col1, col2, col3, col4 = st.columns(4)
-col1.metric("Stocks covered", f"{summary['stocks']}",
-            help="S&P 500 members with price data in our database.")
-col2.metric("Price history", f"{summary['first'].year}–{summary['last'].year}",
-            help="Daily closing prices and volumes from Yahoo Finance.")
-col3.metric("Models tested",
-            f"{record['model'].nunique()}" if record is not None else "–",
-            help="Each model was tested on 2020–2025 after training only "
-                 "on earlier years. Settings were tuned on 2017–2019 only.")
-col4.metric("Latest price data", f"{summary['last']:%b %Y}",
-            help="Most recent trading day in the database.")
-
-# --- Track record: how often the direction was right (Requirement 3) -------
+# --- Key figures, read live from the database (Requirement 2) ---------------
+label("At a glance")
+cards = st.columns(4)
+cards[0].metric("Stocks covered", f"{summary['stocks']}",
+                help="S&P 500 members with price data in our database.")
+cards[1].metric("Price history", f"{summary['first'].year}–{summary['last'].year}",
+                help="Daily closing prices and volumes from Yahoo Finance.")
 if record is not None:
-    st.header("Track record")
-    st.markdown(
-        "How often did the forecast get the direction right? Each year was "
-        "predicted by a model trained **only on earlier years**. The dashed "
-        "line at 50% is what a coin flip would achieve."
-    )
-    lines = alt.Chart(record).mark_line(point=True, strokeWidth=2.5).encode(
-        x=alt.X("year:O", title="Test year", axis=alt.Axis(labelAngle=0)),
-        y=alt.Y("hit_rate:Q", title="Direction correct (%)",
-                scale=alt.Scale(zero=False)),
-        color=alt.Color("model:N", title="Model",
-                        scale=alt.Scale(scheme="tableau10")),
-        tooltip=[alt.Tooltip("year:O", title="Year"),
-                 alt.Tooltip("model:N", title="Model"),
-                 alt.Tooltip("hit_rate:Q", title="Correct (%)", format=".1f")],
-    )
-    # Coin-flip benchmark: 50% correct by chance
-    coin_flip = alt.Chart(pd.DataFrame({"y": [50]})).mark_rule(
-        strokeDash=[6, 4], color="gray").encode(y="y:Q")
-    st.altair_chart(lines + coin_flip, width="stretch")
-
     averages = record.groupby("model")["hit_rate"].mean()
-    st.caption(f"Best average over all test years: {averages.idxmax()} "
-               f"with {averages.max():.1f}% correct. Details per model and "
-               "stock are on the Model quality page.")
-
-    # --- Proof chart: higher forecast, higher real return? (Requirement 3) --
     best = averages.idxmax()
-    st.header("Do the forecasts hold up?")
-    st.markdown(
-        f"Every test month, we split the stocks into ten groups by their "
-        f"{best.lower()} forecast and checked what each group **really** "
-        "earned next month, compared with the average stock."
-    )
-    groups = forecast_groups(best)
-    bars = alt.Chart(groups).mark_bar(cornerRadiusEnd=4).encode(
-        x=alt.X("group:O", title="Forecast group (1 = lowest forecast, "
-                                 "10 = highest)",
-                axis=alt.Axis(labelAngle=0)),
-        y=alt.Y("actual:Q", title="Real return vs. average stock (%)"),
-        # Navy where the group beat the average stock, red where it trailed
-        color=alt.condition("datum.actual > 0", alt.value("#1F3A5F"),
-                            alt.value("#C0504D")),
-        tooltip=[alt.Tooltip("group:O", title="Group"),
-                 alt.Tooltip("actual:Q", title="Real return vs. average (%)",
-                             format="+.2f")],
-    )
-    zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="gray").encode(
-        y="y:Q")
-    st.altair_chart(bars + zero, width="stretch")
-    spread = groups["actual"].iloc[-1] - groups["actual"].iloc[0]
-    st.caption(f"Test period 2020–2025, {best}. The stocks the model rated "
-               f"highest beat those it rated lowest by {spread:.2f} "
-               "percentage points per month on average.")
+    cards[2].metric("Direction correct", f"{averages.max():.1f}%",
+                    help=f"Best model ({best}), averaged over the test years "
+                         "2020–2025. A coin flip would score 50%.")
+else:
+    cards[2].metric("Direction correct", "–",
+                    help="Appears once the models have been tested.")
+if forecast is not None:
+    cards[3].metric("Models agree", f"{forecast['agree']:.0f}%",
+                    help="Share of stocks for which all three models forecast "
+                         f"the same direction for {forecast['month']:%B %Y}.")
+else:
+    cards[3].metric("Latest price data", f"{summary['last']:%b %Y}",
+                    help="Most recent trading day in the database.")
 
-# --- Details on demand ------------------------------------------------------
-st.header("Good to know")
+# --- Evidence: two charts side by side (Requirement 3) ----------------------
+if record is not None:
+    label("The evidence · test years 2020–2025, never seen in training")
+    left, right = st.columns(2, gap="large")
+
+    with left.container(border=True, height="stretch"):
+        st.markdown("**How often was the direction right?**")
+        lines = alt.Chart(record).mark_line(point=True, strokeWidth=2.5).encode(
+            x=alt.X("year:O", title=None, axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("hit_rate:Q", title="Correct (%)",
+                    scale=alt.Scale(zero=False)),
+            color=alt.Color("model:N", title=None,
+                            scale=alt.Scale(range=MODEL_COLOURS)),
+            tooltip=[alt.Tooltip("year:O", title="Year"),
+                     alt.Tooltip("model:N", title="Model"),
+                     alt.Tooltip("hit_rate:Q", title="Correct (%)",
+                                 format=".1f")],
+        )
+        # Coin-flip benchmark: 50% correct by chance
+        coin_flip = alt.Chart(pd.DataFrame({"y": [50]})).mark_rule(
+            strokeDash=[5, 4], color=MUTED).encode(y="y:Q")
+        st.altair_chart(style_chart((lines + coin_flip).properties(height=300)),
+                        width="stretch")
+        st.caption("Each year forecast by a model trained only on earlier "
+                   "years. Dashed line: a coin flip (50%).")
+
+    with right.container(border=True, height="stretch"):
+        st.markdown("**Do higher forecasts really earn more?**")
+        groups = forecast_groups(best)
+        bars = alt.Chart(groups).mark_bar(cornerRadiusEnd=3).encode(
+            x=alt.X("group:O", title="Forecast group: 1 = lowest, 10 = highest",
+                    axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("actual:Q", title="Real return vs. average (%)"),
+            # Green where the group beat the average stock, red where it trailed
+            color=alt.condition("datum.actual > 0", alt.value(GREEN),
+                                alt.value(RED)),
+            tooltip=[alt.Tooltip("group:O", title="Group"),
+                     alt.Tooltip("actual:Q", title="Real return vs. average (%)",
+                                 format="+.2f")],
+        )
+        zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(
+            color=MUTED).encode(y="y:Q")
+        st.altair_chart(style_chart((bars + zero).properties(height=300)),
+                        width="stretch")
+        spread = groups["actual"].iloc[-1] - groups["actual"].iloc[0]
+        st.caption(f"{best}: each month, stocks split into ten groups by "
+                   f"forecast. Top group vs. bottom group: {spread:+.2f} "
+                   "percentage points per month.")
+
+# --- How it works: three steps (Requirements 1, 2, 5) -----------------------
+label("How it works")
+steps = [
+    ("01", "Data", "Daily prices of all S&amp;P 500 stocks since 2004, loaded "
+                   "through the yfinance API into our own SQLite database."),
+    ("02", "Models", "Three indicators per stock and month feed three models "
+                     "we trained ourselves, tuned on 2017–2019 only."),
+    ("03", "Forecast", "For the stock you choose: will it beat the average "
+                       "S&amp;P 500 stock next month, and by how much?"),
+]
+for column, (num, title, text) in zip(st.columns(3), steps):
+    column.markdown(
+        f'<div class="step"><div class="num">STEP {num}</div>'
+        f'<div class="title">{title}</div><div class="text">{text}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+# --- Details on demand -------------------------------------------------------
+label("Good to know")
 with st.expander("What exactly does the forecast mean?"):
     st.markdown(
         """
@@ -334,17 +407,17 @@ with st.expander("How were the models tested?"):
         the years before it and forecast that year, month by month. The
         test years were never used for tuning, which mirrors real use: no
         model ever saw the future it predicted.
-        Every model must also beat the simplest possible forecast, always
-        guessing 0%.
         """
     )
 
 # --- Footer: disclaimer and sources -----------------------------------------
-st.divider()
-st.caption(
-    "For research and educational purposes only, not investment advice. "
-    "Monthly stock returns are hard to predict; past forecast accuracy does "
-    "not guarantee future results. Data: Yahoo Finance (yfinance). "
-    "Group 05.01, University of St. Gallen, "
-    "Fundamentals and Methods of Computer Science, HS 2026."
+st.markdown(
+    """
+    <div class="footer">For research and educational purposes only, not
+    investment advice. Monthly stock returns are hard to predict; past
+    forecast accuracy does not guarantee future results.<br>
+    Data: Yahoo Finance (yfinance). Group 05.01 · University of St. Gallen ·
+    Fundamentals and Methods of Computer Science · HS 2026</div>
+    """,
+    unsafe_allow_html=True,
 )
