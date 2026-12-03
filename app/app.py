@@ -239,7 +239,7 @@ st.divider()
 st.caption(
     "For research and educational purposes only, not investment advice. "
     "Monthly stock returns are hard to predict; past forecast accuracy does "
-    "not guarantee future results. Data: Yahoo Finance (yfinance), "
-    "Kenneth R. French Data Library. Group 05.01, University of St. Gallen, "
+    "not guarantee future results. Data: Yahoo Finance (yfinance). "
+    "Group 05.01, University of St. Gallen, "
     "Fundamentals and Methods of Computer Science, HS 2026."
 )
