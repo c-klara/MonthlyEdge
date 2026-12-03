@@ -22,7 +22,6 @@ Run from the project root:  streamlit run app/app.py
 
 import sqlite3
 import sys
-from datetime import datetime
 from pathlib import Path
 
 import altair as alt
@@ -313,9 +312,13 @@ st.markdown(
     .movers .down {{ color: {RED}; }}
     .movers .v {{ color: {MUTED}; font-size: 0.7rem; margin-left: 0.6rem; }}
 
-    .footer {{ border-top: 1px solid {LINE}; margin-top: 3rem; padding-top: 1rem;
-               font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem;
-               color: {MUTED}; line-height: 1.7; }}
+    .footer {{ display: flex; gap: 3rem; border-top: 1px solid {LINE};
+               margin-top: 3.5rem; padding-top: 1.4rem; font-size: 0.8rem;
+               color: {MUTED}; line-height: 1.65; }}
+    .footer .fcol {{ flex: 1; }}
+    .footer .fh {{ font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem;
+                   letter-spacing: 0.1em; text-transform: uppercase;
+                   color: {TEXT}; margin-bottom: 0.4rem; }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -363,10 +366,9 @@ fc_text = f"FCST <b>{forecast['month']:%b %Y}</b>".upper() if forecast else ""
 st.markdown(
     f"""
     <div class="topbar">
-        <div class="wordmark">{LOGO_SVG}<span class="wm">{WORDMARK}</span>
-            <span class="sub">UNIVERSITY OF ST.GALLEN · HS26</span></div>
+        <div class="wordmark">{LOGO_SVG}<span class="wm">{WORDMARK}</span></div>
         <div class="status">S&amp;P 500 · {summary['stocks']} STOCKS · {fc_text}
-            <span class="dot"></span>{datetime.now():%d %b %Y %H:%M}</div>
+            <span class="dot"></span>DATA AS OF {summary['last'].strftime('%d %b %Y').upper()}</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -597,13 +599,22 @@ with st.expander("How were the models tested?"):
         """
     )
 
-# --- Footer: disclaimer and sources -----------------------------------------
+# --- Footer: method, team and disclaimer -----------------------------------
 st.markdown(
-    """
-    <div class="footer">FOR RESEARCH AND EDUCATIONAL PURPOSES ONLY · NOT
-    INVESTMENT ADVICE · PAST FORECAST ACCURACY DOES NOT GUARANTEE FUTURE
-    RESULTS<br>DATA: YAHOO FINANCE (YFINANCE) · GROUP 05.01 · UNIVERSITY OF
-    ST. GALLEN · FUNDAMENTALS AND METHODS OF COMPUTER SCIENCE · HS 2026</div>
+    f"""
+    <div class="footer">
+      <div class="fcol"><div class="fh">Data and method</div>
+        Daily prices from Yahoo Finance (yfinance), stored in SQLite.
+        Three models trained in-house, tuned on 2017–2019 and tested on
+        2020–2025. Data as of {summary['last']:%d %B %Y}.</div>
+      <div class="fcol"><div class="fh">Built by</div>
+        Jakob · Raphael · Cornelius · Andri · Klara<br>
+        Group 05.01 · Fundamentals and Methods of Computer Science<br>
+        University of St.Gallen (HSG) · Autumn 2026</div>
+      <div class="fcol"><div class="fh">Disclaimer</div>
+        For research and educational purposes only, not investment advice.
+        Past forecast accuracy does not guarantee future results.</div>
+    </div>
     """,
     unsafe_allow_html=True,
 )
