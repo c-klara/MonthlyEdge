@@ -48,7 +48,7 @@ def table_exists(name: str) -> bool:
 
 def make_demo_predictions() -> pd.DataFrame:
     """
-    Build fake forecasts for 2019-2025 from the real targets.
+    Build fake forecasts for 2020-2025 from the real targets.
 
     Each demo model predicts a small share of the true return plus noise,
     which mimics the weak signal real models usually find. Only for
@@ -107,7 +107,7 @@ def scorecard(pred: pd.Series, actual: pd.Series) -> dict:
 st.set_page_config(page_title="Model quality", layout="wide")
 st.title("Model quality")
 st.write(
-    "How reliable are the forecasts? Every model was tested on 2019–2025, "
+    "How reliable are the forecasts? Every model was tested on 2020–2025, "
     "a period it never saw during training."
 )
 
@@ -154,3 +154,23 @@ st.line_chart(chart, y_label="Next-month excess return (%)",
               color=["#4C9BE8", "#F28E2B"])
 st.caption("Each point is one month. The closer the two lines, the "
            "better the forecast for this stock.")
+# --- Section 3: which indicators matter? ------------------------------------
+st.header("Which indicators matter?")
+if table_exists("feature_importance"):
+    importance = read_table("feature_importance")
+    # Readable names instead of the technical column names
+    importance["feature"] = importance["feature"].replace({
+               "mom_6m": "Momentum",
+        "vol_1m": "Volatility",
+        "volume_1m": "Volume",
+    })
+    # One row per indicator, one column per model, as the bar chart needs it
+    chart_data = importance.pivot(index="feature", columns="model",
+                                  values="importance")
+    st.bar_chart(chart_data, stack=False, horizontal=True)
+    st.caption("How much worse a model gets when one indicator is scrambled. "
+               "Higher means the model relies on it more. The values are "
+               "small; what matters is the order.")
+else:
+    st.info("Feature importance appears once `python -m src.compare_models` "
+            "has been run.")
