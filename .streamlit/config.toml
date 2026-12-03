@@ -2,12 +2,13 @@
 # Streamlit reads this file when the app is started from the project root.
 
 [theme]
-# HSG green as the accent colour: buttons, links, selected widgets
-primaryColor = "#00802F"
-backgroundColor = "#FFFFFF"
-# Very light grey-green for the sidebar and input fields
-secondaryBackgroundColor = "#F4F7F5"
-textColor = "#1A1F1C"
+# Dark terminal look with a green accent
+base = "dark"
+primaryColor = "#1FC16B"
+backgroundColor = "#0A0E0C"
+# Sidebar, input fields and expanders
+secondaryBackgroundColor = "#111815"
+textColor = "#E6EDE9"
 font = "sans serif"
 
 [client]
