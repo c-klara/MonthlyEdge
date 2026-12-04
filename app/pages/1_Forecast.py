@@ -3,19 +3,21 @@ Forecast page (owner: Cornelius).
 
 The user enters an S&P 500 ticker and picks a model. The page shows the
 forecast month, the expected relative return, the stock's rank among all
-stocks, its decile group, an error range and the main drivers.
+stocks, its decile group and an error range. Below that: the forecasts of
+all three models, the stock's three indicators and how often the model got
+the direction right for this stock in the past.
 
-Data source: the `forecast` table (written by
-`python -m src.compare_models forecast`). It holds the forecast of all
-three models for every stock, so no model is trained in the app. The saved
-models in models/ are only used to show the drivers.
+Data sources: the `forecast` table (written by
+`python -m src.compare_models forecast`) with the forecast of all three
+models for every stock, so no model is trained in the app; the `features`
+table for the indicators; the `predictions` table for the track record.
 """
 
 import sqlite3
 import sys
 from pathlib import Path
 
-import joblib
+import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -23,19 +25,23 @@ import streamlit as st
 # Make the src package importable when Streamlit runs this file directly
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from src.compare_models import MODELS, model_file  # noqa: E402
+from src.compare_models import MODELS  # noqa: E402
 from src.config import DB_PATH  # noqa: E402
 from src.features import FEATURES  # noqa: E402
-from src.train import INPUT_COLUMNS  # noqa: E402
 
 # The home page writes the ticker to this session key (agreed with Klara)
 TICKER_KEY = "ticker"
 
 FEATURE_NAMES = {
-    "mom_6m": "Momentum (6 months)",
-    "vol_1m": "Volatility (1 month)",
-    "volume_1m": "Trading volume (1 month)",
+    "mom_6m": "Momentum",
+    "vol_1m": "Volatility",
+    "volume_1m": "Trading activity",
 }
+
+# Same colours as the home page (app/app.py)
+GREEN = "#5DB07E"   # above the average stock
+RED = "#D0584F"     # below the average stock
+GREY = "#8C928F"
 
 
 def query(sql: str, params: tuple = ()) -> pd.DataFrame:
@@ -56,7 +62,7 @@ def add_rank(df: pd.DataFrame) -> pd.DataFrame:
     A stock is always compared with all other stocks of the same month,
     because the models only say which stocks do better than the others.
     """
-    group = df.groupby("month")["prediction"]
+    group = df.groupby(["month", "model"])["prediction"]
     df["rank"] = group.rank(ascending=False, method="min").astype(int)
     df["n_stocks"] = group.transform("size")
     df["decile"] = to_decile(df["rank"], df["n_stocks"])
@@ -64,9 +70,9 @@ def add_rank(df: pd.DataFrame) -> pd.DataFrame:
 
 
 @st.cache_data
-def load_forecast(model: str) -> pd.DataFrame:
-    """Load the stored forecast of one model for all stocks, with rank and decile."""
-    df = query("SELECT month, ticker, prediction FROM forecast WHERE model = ?", (model,))
+def load_forecast() -> pd.DataFrame:
+    """Load the stored forecast of all models for all stocks, with rank and decile."""
+    df = query("SELECT month, ticker, model, prediction FROM forecast")
     df["month"] = pd.to_datetime(df["month"])
     return add_rank(df)
 
@@ -93,7 +99,8 @@ def error_range(model: str, decile: int) -> pd.Series:
     10% and 90% quantile of the actual relative return and the share of
     stocks that beat the average stock.
     """
-    df = query("SELECT month, prediction, actual FROM predictions WHERE model = ?", (model,))
+    df = query("SELECT month, model, prediction, actual FROM predictions "
+               "WHERE model = ?", (model,))
     df = add_rank(df)
     actual = df.loc[df["decile"] == decile, "actual"]
     return pd.Series({
@@ -103,27 +110,19 @@ def error_range(model: str, decile: int) -> pd.Series:
     })
 
 
-@st.cache_resource
-def load_model(model: str):
-    """Load a saved model from models/ (only once per app run)."""
-    return joblib.load(model_file(model))
-
-
-def drivers(model, row: pd.DataFrame) -> pd.Series:
+@st.cache_data
+def track_record(model: str, ticker: str) -> pd.Series:
     """
-    Effect of each indicator on the forecast of one stock.
+    How often the model got the direction right for one stock in the test period.
 
-    Each indicator rank is set to 0 (the middle of all stocks) and the
-    model predicts again. The difference to the real forecast shows how
-    much that indicator pushes the forecast up or down.
+    Uses the out-of-sample `predictions` table (2020-2025). The direction is
+    right when forecast and actual relative return have the same sign
+    (both above or both below the average stock).
     """
-    base = model.predict(row[INPUT_COLUMNS])[0]
-    effects = {}
-    for feature in FEATURES:
-        neutral = row[INPUT_COLUMNS].copy()
-        neutral[f"{feature}_rank"] = 0.0
-        effects[feature] = base - model.predict(neutral)[0]
-    return pd.Series(effects)
+    df = query("SELECT month, prediction, actual FROM predictions "
+               "WHERE model = ? AND ticker = ?", (model, ticker))
+    hits = np.sign(df["prediction"]) == np.sign(df["actual"])
+    return pd.Series({"hits": int(hits.sum()), "months": len(df)})
 
 
 # --- Page layout ------------------------------------------------------------
@@ -146,7 +145,8 @@ ticker = ticker.replace(".", "-")
 model_name = right.selectbox("Model", list(MODELS), key="model",
                               index=list(MODELS).index("Random forest"))
 
-forecast = load_forecast(model_name)
+all_models = load_forecast()
+forecast = all_models[all_models["model"] == model_name]
 if forecast.empty:
     st.error(f"No forecast for {model_name}. Run `python -m src.compare_models forecast`.")
     st.stop()
@@ -183,35 +183,68 @@ col3.metric("Decile group", f"{row['decile']} of 10",
             help="10 = top 10% of all stocks (best forecast), 1 = bottom 10%.")
 
 # Error range from the test period
-if not query("SELECT name FROM sqlite_master WHERE name = 'predictions'").empty:
+has_predictions = not query("SELECT name FROM sqlite_master "
+                            "WHERE name = 'predictions'").empty
+if has_predictions:
     err = error_range(model_name, int(row["decile"]))
     st.write(f"**Error range:** in the test period 2020-2025, 8 out of 10 stocks "
              f"in decile group {row['decile']} of 10 (10 = best forecast) ended between {err['low'] * 100:+.1f}% "
              f"and {err['high'] * 100:+.1f}% relative to the average stock. "
              f"{err['beat'] * 100:.0f}% of them beat the average stock.")
 
-# --- Main drivers -----------------------------------------------------------
-st.header("Main drivers")
+# --- All three models ------------------------------------------------------
+st.header("All three models")
+models = all_models[all_models["ticker"] == ticker][["model", "prediction"]].copy()
+models["prediction"] *= 100
+# Direction: above (> 0) or below (< 0) the average stock next month
+n_above = int((models["prediction"] > 0).sum())
+n_agree = max(n_above, len(models) - n_above)
+majority = "better" if n_above > len(models) / 2 else "worse"
+st.write(f"**{n_agree}/{len(models)} agree:** {ticker} is expected to do {majority} than the "
+         "average stock next month.")
+bars = alt.Chart(models).mark_bar().encode(
+    x=alt.X("prediction:Q", title="Expected relative return (%)"),
+    y=alt.Y("model:N", title=None, sort=list(MODELS)),
+    color=alt.condition("datum.prediction > 0", alt.value(GREEN), alt.value(RED)),
+    tooltip=[alt.Tooltip("model:N", title="Model"),
+             alt.Tooltip("prediction:Q", title="Forecast (%)", format="+.2f")],
+)
+zero = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=GREY).encode(x="x:Q")
+st.altair_chart((bars + zero).properties(height=150), width="stretch",
+                alt=f"Forecasts of the three models for {ticker}: "
+                    f"{n_agree} of {len(models)} expect it to do {majority} than the average stock")
+
+# --- Why this forecast --------------------------------------------------------
+st.header("Why this forecast")
 features = load_features(base_month)
-if ticker in features.index and model_file(model_name).exists():
-    stock = features.loc[[ticker]]
-    effects = drivers(load_model(model_name), stock)
-    table = pd.DataFrame({
-        "Indicator": [FEATURE_NAMES[f] for f in FEATURES],
-        # Rank in [-1, 1] -> share of stocks with a lower value
-        "Higher than (% of stocks)": [(stock[f"{f}_rank"].iloc[0] + 1) / 2 * 100
-                                      for f in FEATURES],
-        "Effect on forecast (%)": [effects[f] * 100 for f in FEATURES],
+if ticker in features.index:
+    ranks = pd.DataFrame({
+        "indicator": [FEATURE_NAMES[f] for f in FEATURES],
+        # Rank among all stocks that month: -1 = lowest, 0 = middle, +1 = highest
+        "rank": [features.loc[ticker, f"{f}_rank"] for f in FEATURES],
     })
-    st.dataframe(table, hide_index=True,
-                 column_config={
-                     "Higher than (% of stocks)": st.column_config.NumberColumn(format="%.0f"),
-                     "Effect on forecast (%)": st.column_config.NumberColumn(format="%+.2f"),
-                 },
-                 alt=f"Effect of the three indicators on the forecast for {ticker}")
-    st.caption("Effect = forecast minus the forecast with this indicator set to "
-               "the middle of all stocks. Positive values push the forecast up.")
+    chart = alt.Chart(ranks).mark_bar(color=GREY).encode(
+        x=alt.X("rank:Q", title="Rank among all stocks (-1 = lowest, +1 = highest)",
+                scale=alt.Scale(domain=[-1, 1])),
+        y=alt.Y("indicator:N", title=None, sort=list(FEATURE_NAMES.values())),
+        tooltip=[alt.Tooltip("indicator:N", title="Indicator"),
+                 alt.Tooltip("rank:Q", title="Rank", format="+.2f")],
+    )
+    st.altair_chart((chart + zero).properties(height=150), width="stretch",
+                    alt=f"Indicators of {ticker} at the end of {base_month:%B %Y}, "
+                        "ranked against all S&P 500 stocks")
+    st.caption(f"The three indicators the models use, at the end of {base_month:%B %Y}.")
 else:
-    st.warning("Drivers not available. Run `python -m src.compare_models forecast`.")
+    st.caption("The indicators for this stock are not available.")
+
+# --- Track record for this stock ------------------------------------------------
+st.header("Track record for this stock")
+record = track_record(model_name, ticker) if has_predictions else None
+if record is not None and record["months"] > 0:
+    st.write(f"In the test period 2020-2025, the {model_name.lower()} model got the "
+             f"direction right for {ticker} in **{record['hits']} of "
+             f"{record['months']} months** ({record['hits'] / record['months'] * 100:.0f}%).")
+else:
+    st.caption(f"No test forecasts for {ticker}.")
 
 st.caption("For research and educational purposes only, not investment advice.")
