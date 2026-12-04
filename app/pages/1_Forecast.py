@@ -202,6 +202,8 @@ n_agree = max(n_above, len(models) - n_above)
 majority = "better" if n_above > len(models) / 2 else "worse"
 st.write(f"**{n_agree}/{len(models)} agree:** {ticker} is expected to do {majority} than the "
          "average stock next month.")
+# Simple average of the three forecasts, the same number as in the home page's ticker tape
+st.write(f"Average of all three: {models['prediction'].mean():+.2f}%")
 bars = alt.Chart(models).mark_bar().encode(
     x=alt.X("prediction:Q", title="Expected relative return (%)"),
     y=alt.Y("model:N", title=None, sort=list(MODELS)),
