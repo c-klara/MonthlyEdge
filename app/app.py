@@ -2,16 +2,18 @@
 Home page of the Streamlit app (owner: Klara).
 
 Designed as a dark research terminal: a live ticker tape with this month's
-forecasts, the question and ticker search, key figures as panels, then the
-evidence as two charts side by side.
+forecasts, the headline and ticker search, three key figures, the forecast
+map, then the out-of-sample scorecard, the drivers and two evidence charts.
+Every number is computed live from the database, with the same formulas as
+src/compare_models.py, so the page always matches the latest model run.
 
 - Requirement 1: the problem and use case (hero and "Methodology")
 - Requirement 2: every figure is read live from our SQLite database
-- Requirement 3: ticker tape, track record and forecast-group charts
+- Requirement 3: ticker tape, forecast map, scorecard and charts
 - Requirement 4: ticker search that jumps to the forecast page
 
 The other pages live in app/pages/ and appear automatically in the sidebar:
-- 1_Forecast.py       (Cornelius): live forecast for one stock
+- 1_Forecast.py       (Cornelius): the forecast for one stock
 - 2_Model_quality.py  (Andri):     how reliable each model is
 
 The dark theme with the green accent and the hidden developer menu are set
@@ -44,8 +46,10 @@ APP_NAME = "MonthlyEdge"
 HERO_EYEBROW = "Quantitative research · S&amp;P 500"
 HERO_HEADLINE = "Stock forecasts that"
 HERO_HEADLINE_ACCENT = "show their own track record."   # shown in green italics
-HERO_SENTENCE = ("Three in-house models, one honest record. "
-                 "For asset managers without a research team.")
+HERO_SENTENCE = ("Three models we trained ourselves forecast how each S&amp;P 500 "
+                 "stock will do against the average stock next month, and show "
+                 "how often they were right. Built for asset managers without "
+                 "a quantitative research team.")
 
 # Section titles (numbered 01-04 on the page)
 SECTION_MAP = "Forecast map"          # the month is added automatically
@@ -196,6 +200,57 @@ def latest_forecast() -> dict | None:
                            "models": wide.shape[1]}).rename_axis("ticker")
     return {"month": pd.Timestamp(fc["month"].max()), "agree": agree,
             "tape": tape, "stocks": stocks.reset_index()}
+
+
+@st.cache_data
+def scorecard() -> tuple[pd.DataFrame, float] | None:
+    """
+    Out-of-sample scorecard per model from the `predictions` table, with the
+    same formulas as src/compare_models.py (print_summary):
+    - hit rate: share of forecasts with the right sign
+    - monthly correlation between forecast and actual result, and its
+      t-statistic (above about 2 = unlikely to be luck)
+    - R² against always guessing 0%, and the mean absolute error
+    Also returns how often "always up" would have been right, as a benchmark.
+    """
+    if not table_exists("predictions"):
+        return None
+    preds = query("SELECT month, model, prediction, actual FROM predictions")
+    rows = []
+    for model, part in preds.groupby("model"):
+        # Correlation across stocks within each month, then averaged over months
+        corr = part.groupby("month").apply(
+            lambda g: g["prediction"].corr(g["actual"]))
+        error = part["actual"] - part["prediction"]
+        rows.append({
+            "model": model,
+            "forecasts": len(part),
+            "hit": ((part["prediction"] > 0) == (part["actual"] > 0)).mean() * 100,
+            "corr": corr.mean(),
+            "t": corr.mean() / (corr.std() / len(corr) ** 0.5),
+            "r2": 1 - (error ** 2).sum() / (part["actual"] ** 2).sum(),
+            "mae": error.abs().mean() * 100,
+        })
+    table = pd.DataFrame(rows).sort_values("hit", ascending=False)
+    one_model = preds[preds["model"] == table["model"].iloc[0]]
+    always_up = (one_model["actual"] > 0).mean() * 100
+    return table.reset_index(drop=True), always_up
+
+
+@st.cache_data
+def drivers(model: str) -> pd.DataFrame | None:
+    """
+    Feature importance of one model from the `feature_importance` table:
+    the drop in R² when an indicator is shuffled (written by compare_models).
+    """
+    if not table_exists("feature_importance"):
+        return None
+    table = query(f"SELECT feature, importance FROM feature_importance "
+                  f"WHERE model = '{model}'")
+    names = {"mom_6m": "Momentum", "vol_1m": "Volatility",
+             "volume_1m": "Trading activity"}
+    table["feature"] = table["feature"].map(names).fillna(table["feature"])
+    return table.sort_values("importance", ascending=False)
 
 
 # --- Look and feel -----------------------------------------------------------
@@ -413,11 +468,13 @@ else:
     st.markdown('<div style="margin-bottom:2.4rem"></div>', unsafe_allow_html=True)
 
 # --- Key results, used in the figures row below the hero -------------------
-if record is not None:
-    averages = record.groupby("model")["hit_rate"].mean()
-    best = averages.idxmax()
+score = scorecard()
+if record is not None and score is not None:
+    card, always_up = score
+    best = card["model"].iloc[0]          # highest share of directions correct
+    best_row = card.iloc[0]
+    weak = card[card["t"] < 2]            # models not better than chance
     groups = forecast_groups(best)
-    spread = groups["actual"].iloc[-1] - groups["actual"].iloc[0]
 
 # --- Hero: what MonthlyEdge does and for whom (Requirement 1) ---------------
 # Kept deliberately quiet; detail builds up section by section further down.
@@ -452,13 +509,17 @@ if FORECAST_PAGE.exists():
             st.warning("Please enter a ticker first.")
 
 # --- Three key figures, read live from the database (Requirement 2) --------
-figures = [(f"{summary['stocks']}", "S&amp;P 500 stocks covered, with daily "
-            f"prices since {summary['first'].year}")]
-if record is not None:
-    figures += [(f"{averages.max():.1f}%", "of monthly directions called "
-                 "correctly out of sample, against 50% by chance"),
-                (f"{spread:+.1f} pp", "monthly return gap between the "
-                 "highest- and lowest-rated tenth of stocks")]
+figures = [(f"{summary['stocks']}", "S&amp;P 500 stocks with daily prices "
+            f"since {summary['first'].year}, stored in our own database")]
+if record is not None and score is not None:
+    weak_text = "; ".join(f"{m.lower()} (t = {t:.2f}) is not"
+                          for m, t in zip(weak["model"], weak["t"]))
+    figures += [(f"{best_row['hit']:.1f}%", "of monthly directions called "
+                 f"correctly out of sample ({best.lower()}, 2020–2025), "
+                 "against 50% by chance"),
+                (f"t = {best_row['t']:.2f}", "the forecasts are significantly "
+                 "linked to what really happened"
+                 + (f"; {weak_text}" if weak_text else ""))]
 st.markdown(
     '<div class="figures">' + "".join(
         f'<div class="fig"><div class="num">{num}</div><div class="cap">{cap}</div></div>'
@@ -524,8 +585,49 @@ if forecast is not None:
                    "A forecast, not a recommendation.")
 
 # --- Evidence: two charts side by side (Requirement 3) ----------------------
-if record is not None:
+if record is not None and score is not None:
     label("02", SECTION_RECORD)
+
+    # Scorecard of all models against the benchmark, plus what drives them
+    table_col, drivers_col = st.columns([1.6, 1], gap="medium")
+    with table_col.container(border=True, height="stretch"):
+        panel_title("Out-of-sample scorecard",
+                    f"{int(card['forecasts'].iloc[0]):,} forecasts per model, "
+                    "never seen in training")
+        shown = pd.DataFrame({
+            "Model": card["model"],
+            "Direction correct": card["hit"].map("{:.1f}%".format),
+            "Correlation (t)": [f"{c:.3f} ({t:.2f})"
+                                for c, t in zip(card["corr"], card["t"])],
+            "R² vs 0%": card["r2"].map("{:.4f}".format),
+            "MAE": card["mae"].map("{:.2f}%".format),
+        })
+        benchmark = pd.DataFrame([{"Model": "Always 0% (benchmark)",
+                                   "Direction correct": "–",
+                                   "Correlation (t)": "–", "R² vs 0%": "0",
+                                   "MAE": "–"}])
+        st.dataframe(pd.concat([shown, benchmark], ignore_index=True),
+                     hide_index=True, width="stretch")
+        st.caption("Above 50% and t above 2: better than chance. Always "
+                   f"guessing “up” would have scored {always_up:.1f}%.")
+
+    importance = drivers(best)
+    with drivers_col.container(border=True, height="stretch"):
+        panel_title("What drives the forecasts", best.lower())
+        if importance is None:
+            st.caption("Appears once `python -m src.compare_models` has run.")
+        else:
+            bars = alt.Chart(importance).mark_bar(color=GREEN).encode(
+                x=alt.X("importance:Q", title="Drop in R² when shuffled"),
+                y=alt.Y("feature:N", sort="-x", title=None,
+                        axis=alt.Axis(labelLimit=200)),
+                tooltip=[alt.Tooltip("feature:N", title="Indicator"),
+                         alt.Tooltip("importance:Q", format=".4f")],
+            )
+            st.altair_chart(style_chart(bars.properties(height=180)),
+                            width="stretch")
+            st.caption("The order matters, not the size.")
+
     left, right = st.columns(2, gap="medium")
 
     with left.container(border=True, height="stretch"):
@@ -565,6 +667,7 @@ if record is not None:
             color=MUTED).encode(y="y:Q")
         st.altair_chart(style_chart((bars + zero).properties(height=290)),
                         width="stretch")
+        spread = groups["actual"].iloc[-1] - groups["actual"].iloc[0]
         st.caption("Each month, stocks split into ten groups by forecast. "
                    f"Top group vs. bottom group: {spread:+.2f} percentage "
                    "points per month.")
