@@ -6,7 +6,7 @@ Shows how reliable each model's forecasts are:
    simply guessing 0% every month, and
 2. a chart of forecast vs. actual return for one stock the user picks.
 
-Data source: the `predictions` table (written by src/train.py).
+Data source: the `predictions` table (written by src/compare_models.py).
 Until that table exists, the page builds clearly labelled demo data
 so the layout can be developed and tested.
 """
@@ -22,6 +22,7 @@ import streamlit as st
 # Make the src package importable when Streamlit runs this file directly
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from src.compare_models import ensure_results, missing_steps  # noqa: E402
 from src.config import DB_PATH  # noqa: E402
 from src.database import read_table  # noqa: E402
 
@@ -116,6 +117,13 @@ if not DB_PATH.exists():
              "and `python -m src.features` first.")
     st.stop()
 
+# Train the three models automatically if their results are missing or outdated
+if missing_steps():
+    with st.spinner("Preparing the results of all three models. "
+                    "The first time, this takes a few minutes ..."):
+        ensure_results()
+    st.cache_data.clear()
+
 preds, is_demo = load_predictions()
 if is_demo:
     st.warning("Demo data: the real forecasts (table `predictions`) "
@@ -172,5 +180,4 @@ if table_exists("feature_importance"):
                "Higher means the model relies on it more. The values are "
                "small; what matters is the order.")
 else:
-    st.info("Feature importance appears once `python -m src.compare_models` "
-            "has been run.")
+    st.info("Feature importance is not available yet.")

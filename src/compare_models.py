@@ -27,9 +27,9 @@ Two commands (run from the project folder):
               files models/linear_regression.joblib, models/random_forest.joblib,
                     models/gradient_boosting.joblib
 
-Note: this file writes the tables predictions and forecast for all three
-models. Running python -m src.train afterwards would overwrite them with
-gradient boosting only.
+The app runs these steps by itself (ensure_results below) when a table is
+missing, does not contain all three models, or the forecast is outdated,
+so nobody has to run the commands by hand before opening the app.
 
 The three models:
   Linear regression  simple benchmark: one straight-line formula
@@ -39,6 +39,7 @@ The three models:
 
 import json
 import sys
+from contextlib import closing
 from pathlib import Path
 
 import joblib
@@ -50,7 +51,7 @@ from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import ParameterGrid
 
-from src.database import read_table, write_table
+from src.database import get_connection, read_table, write_table
 from src.features import FEATURES
 from src.train import INPUT_COLUMNS, last_complete_month, load_features
 
@@ -263,6 +264,59 @@ def make_forecast(features: pd.DataFrame, settings: dict) -> pd.DataFrame:
     print(f"Forecast for {base_month + pd.offsets.MonthEnd(1):%Y-%m}, "
           f"based on data up to the end of {base_month:%Y-%m}: {len(latest)} stocks per model")
     return pd.concat(parts, ignore_index=True).sort_values(["model", "ticker"])
+
+
+# --- Automatic run for the app -------------------------------------------------
+def models_in_table(table: str) -> set:
+    """The model names stored in a table; an empty set if the table does not exist."""
+    with closing(get_connection()) as conn:
+        exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+                              (table,)).fetchone()
+        if not exists:
+            return set()
+        return {row[0] for row in conn.execute(f"SELECT DISTINCT model FROM {table}")}
+
+
+def forecast_is_current() -> bool:
+    """True if the forecast is for the month after the newest complete month of data."""
+    with closing(get_connection()) as conn:
+        newest = conn.execute("SELECT MAX(month) FROM forecast").fetchone()[0]
+    expected = last_complete_month() + pd.offsets.MonthEnd(1)
+    return newest is not None and pd.Timestamp(newest) == expected
+
+
+def missing_steps() -> list[str]:
+    """
+    Which steps must run so that every result table holds all three models:
+    "tune", "test" and/or "forecast". An empty list means everything is ready.
+    """
+    all_models = set(MODELS)
+    if models_in_table("tuning") != all_models:
+        return ["tune", "test", "forecast"]   # new settings: redo everything after tuning
+    steps = []
+    if (models_in_table("predictions") != all_models
+            or models_in_table("feature_importance") != all_models):
+        steps.append("test")
+    if models_in_table("forecast") != all_models or not forecast_is_current():
+        steps.append("forecast")
+    return steps
+
+
+def ensure_results() -> None:
+    """Run only the missing steps. Called by the app pages; does nothing if all is ready."""
+    steps = missing_steps()
+    if not steps:
+        return
+    features = load_features()
+    if "tune" in steps:
+        write_table(tune(features), "tuning")
+    settings = best_settings(read_table("tuning"))
+    if "test" in steps:
+        predictions, importance = run_tests(features, settings)
+        write_table(predictions, "predictions")
+        write_table(importance, "feature_importance")
+    if "forecast" in steps:
+        write_table(make_forecast(features, settings), "forecast")
 
 
 def main() -> None:

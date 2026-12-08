@@ -25,7 +25,7 @@ import streamlit as st
 # Make the src package importable when Streamlit runs this file directly
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from src.compare_models import MODELS  # noqa: E402
+from src.compare_models import MODELS, ensure_results, missing_steps  # noqa: E402
 from src.config import DB_PATH  # noqa: E402
 from src.features import FEATURES  # noqa: E402
 
@@ -130,11 +130,17 @@ st.set_page_config(page_title="Forecast", layout="wide")
 st.title("Forecast")
 st.write("Will this stock beat the average S&P 500 stock next month?")
 
-if not DB_PATH.exists() or query("SELECT name FROM sqlite_master "
-                                 "WHERE name = 'forecast'").empty:
-    st.error("No forecast found. Run `python -m src.compare_models` and "
-             "`python -m src.compare_models forecast` first.")
+if not DB_PATH.exists():
+    st.error("No database found. Run `python -m src.fetch_data` "
+             "and `python -m src.features` first.")
     st.stop()
+
+# Train the three models automatically if their results are missing or outdated
+if missing_steps():
+    with st.spinner("Preparing the forecasts of all three models. "
+                    "The first time, this takes a few minutes ..."):
+        ensure_results()
+    st.cache_data.clear()
 
 # --- Inputs -----------------------------------------------------------------
 left, right = st.columns(2)
@@ -148,7 +154,7 @@ model_name = right.selectbox("Model", list(MODELS), key="model",
 all_models = load_forecast()
 forecast = all_models[all_models["model"] == model_name]
 if forecast.empty:
-    st.error(f"No forecast for {model_name}. Run `python -m src.compare_models forecast`.")
+    st.error(f"No forecast for {model_name}. Please reload the page.")
     st.stop()
 forecast_month = forecast["month"].max()
 # The forecast for month t+1 uses the indicators known at the end of month t

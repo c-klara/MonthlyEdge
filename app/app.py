@@ -33,6 +33,7 @@ import streamlit as st
 # Make the src package importable when Streamlit runs this file directly
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src.compare_models import ensure_results, missing_steps  # noqa: E402
 from src.config import DB_PATH  # noqa: E402
 
 # =============================================================================
@@ -435,6 +436,13 @@ if not DB_PATH.exists():
     st.info("Database not found. Run `python -m src.fetch_data` first.")
     st.stop()
 
+# Train the three models automatically if their results are missing or outdated
+if missing_steps():
+    with st.spinner("Preparing the forecasts of all three models. "
+                    "The first time, this takes a few minutes ..."):
+        ensure_results()
+    st.cache_data.clear()
+
 summary = database_summary()
 record = track_record()
 forecast = latest_forecast()
@@ -615,7 +623,7 @@ if record is not None and score is not None:
     with drivers_col.container(border=True, height="stretch"):
         panel_title("What drives the forecasts", best.lower())
         if importance is None:
-            st.caption("Appears once `python -m src.compare_models` has run.")
+            st.caption("Not available yet.")
         else:
             bars = alt.Chart(importance).mark_bar(color=GREEN).encode(
                 x=alt.X("importance:Q", title="Drop in R² when shuffled"),

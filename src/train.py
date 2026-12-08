@@ -6,12 +6,16 @@ Two commands (run from the project folder):
   python -m src.train
       Test the model on 2019-2025. For each test year, a fresh model is
       trained on all earlier months and predicts the 12 months of that year.
-      Output table: predictions (month, ticker, model, prediction, actual)
+      Output table: gb_predictions (month, ticker, model, prediction, actual)
 
   python -m src.train forecast
       Train one model on all months with a known result and forecast the
       month after the newest complete month in the data.
-      Output table: forecast (month, ticker, model, prediction)
+      Output table: gb_forecast (month, ticker, model, prediction)
+
+The app uses the tables predictions and forecast from src/compare_models.py
+(all three models). This file writes to its own tables, gb_predictions and
+gb_forecast, so running it never overwrites the app's results.
 
 How the rows line up: a row of the features table for month t holds the
 features known at the end of month t, and its target is the excess return
@@ -136,14 +140,14 @@ def main() -> None:
     features = load_features()
     if len(sys.argv) > 1 and sys.argv[1] == "forecast":
         forecast = make_forecast(features)
-        write_table(forecast, "forecast")
+        write_table(forecast, "gb_forecast")
         print(forecast.head(10).to_string(index=False))
-        print(f"Stored the forecast for {len(forecast)} stocks in the table 'forecast'")
+        print(f"Stored the forecast for {len(forecast)} stocks in the table 'gb_forecast'")
     else:
         predictions = run_tests(features)
-        write_table(predictions, "predictions")
+        write_table(predictions, "gb_predictions")
         print_summary(predictions)
-        print(f"\nStored {len(predictions):,} predictions in the table 'predictions'")
+        print(f"\nStored {len(predictions):,} predictions in the table 'gb_predictions'")
 
 
 if __name__ == "__main__":
