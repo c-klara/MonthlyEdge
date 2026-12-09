@@ -44,3 +44,9 @@ Still to come: `predictions` (Member 3) and `backtest` (Member 4).
 - Universe uses today's S&P 500 members (survivorship bias).
 - Universe filter uses liquidity measured over the full sample.
 - Transaction costs are ignored.
+
+## AI use
+
+AI use: This file was written with the support of Claude (Anthropic),
+which helped generate code and explain concepts we did not yet know.
+All AI-generated code was reviewed, tested and adapted by our team.
