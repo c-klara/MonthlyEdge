@@ -1,3 +1,7 @@
+# AI use: This file was written with the support of Claude (Anthropic),
+# which helped generate code and explain concepts we did not yet know.
+# All AI-generated code was reviewed, tested and adapted by our team.
+
 """
 Home page of the Streamlit app (owner: Klara).
 
