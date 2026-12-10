@@ -14,6 +14,8 @@ any S&P 500 stock and how reliable the models have been.
 ## Setup
 
 ```bash
+git clone https://github.com/c-klara/monthly-edge.git
+cd monthly-edge
 pip install -r requirements.txt
 python -m src.fetch_data     # download prices into data/market.db (10-20 min)
 python -m src.features       # build the monthly indicators and the target
@@ -75,7 +77,7 @@ app/app.py                    Streamlit home page
 app/pages/1_Forecast.py       forecast for one stock from all three models
 app/pages/2_Model_quality.py  scorecard, forecast vs. actual, indicator importance
 .streamlit/config.toml        app theme
-assets/                       logo and favicon
+assets/                       app icon and logo
 data/                         SQLite database (not committed to Git)
 models/                       trained models for the app (not committed to Git)
 log/                          contribution and GenAI log

@@ -117,8 +117,8 @@ def train_model(name: str, settings: dict, train: pd.DataFrame):
 def monthly_correlation(predictions: pd.DataFrame) -> pd.Series:
     """
     For each month: correlation between forecast and actual result across
-    all stocks. High = the model puts the stocks in the right order, which
-    is what a portfolio built on the rankings needs.
+    all stocks. High = stocks with higher forecasts really did better than
+    stocks with lower forecasts.
     """
     return predictions.groupby("month")[["prediction", "actual"]].apply(
         lambda g: g["prediction"].corr(g["actual"]))

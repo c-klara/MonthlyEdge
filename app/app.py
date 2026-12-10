@@ -100,7 +100,7 @@ LOGO_SVG = f"""
 </svg>
 """
 WORDMARK = f'monthly<span style="color:{GREEN}">/</span>edge'
-FAVICON = Path(__file__).resolve().parent.parent / "assets" / "favicon.png"
+FAVICON = Path(__file__).resolve().parent.parent / "assets" / "icon_monthlyedge.png"
 
 st.set_page_config(page_title=APP_NAME,
                    page_icon=str(FAVICON) if FAVICON.exists() else ":material/trending_up:",
@@ -720,9 +720,11 @@ with st.expander("Which information do the models use?"):
     st.markdown(
         """
         Three indicators, computed from past prices only:
-        - **Momentum:** the stock's return over the last six months
+        - **Momentum:** the stock's return over six months, leaving out
+          the most recent month
         - **Volatility:** how strongly the price swung in the last month
-        - **Trading activity:** how much money was traded per day
+        - **Trading activity:** how much money was traded per day in the
+          last month
 
         Each indicator is ranked against all other stocks that month, so
         the models compare stocks with each other rather than with history.

@@ -17,8 +17,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # Location of the SQLite database that every component reads from and writes to
 DB_PATH = PROJECT_ROOT / "data" / "market.db"
 
-# Sample period. Prices start one year early because the 12-month
-# momentum feature needs a full year of history before the first prediction.
+# Sample period. The 6-month momentum feature needs 7 months of price
+# history, so the first features are for August 2004.
 START_DATE = "2004-01-01"
 END_DATE = "2025-12-31"
 

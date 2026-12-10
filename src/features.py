@@ -7,7 +7,7 @@ Step 2 of the pipeline: turn daily prices into monthly stock characteristics.
 
 Every feature for month t uses ONLY information available at the end of
 month t. The target is the return in month t+1. Mixing these up
-(look-ahead bias) would make any backtest worthless.
+(look-ahead bias) would make the test results worthless.
 
 Features
 - mom_6m    : return from month t-6 to t-1 (skips the latest month)
